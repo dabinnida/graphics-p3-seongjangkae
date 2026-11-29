@@ -1,173 +1,113 @@
-# P3 Starter Pack
+# My Little Growth (나와 함께 성장하는 생명체)
 
-P3에서 3D 작품을 만들 때 출발점으로 쓰는 팩입니다. 들어 있는 것:
+부산대학교 컴퓨터그래픽스 P3 개인 프로젝트. **three.js(WebGL) 트랙**으로 만들었습니다.
 
-- **에셋:** Kenney 키트 7개(모델 622개), HDRI 3장, PBR 텍스처 4세트, 효과음 22개(게임에 사용)와 효과음 라이브러리 489개(`assets/sounds/library/SOUNDS.md`)
-- **실행되는 예제 장면:** 도로로 둘러싸인 공원, 양옆 주택가, 동서쪽 상점가가 있는 작은 마을입니다. 캐릭터를 움직이면 강아지가 다가와 반갑게 인사하고, 공을 던지면 물어 옵니다. 마우스로 물체를 고르거나 땅을 눌러 걸어갈 수 있고, 집과 나무에 부딪힙니다. 오른쪽 위에는 미니맵이 있습니다
-- **두 가지 구현:** Python + OpenGL 트랙과 three.js(WebGL) 트랙. 둘 중 프로젝트에 맞는 쪽을 고르세요
+현실에서 해낸 작은 일(방 청소 10분, 샤워하기, 과제 하나)을 기록하면, 3D 세계의 생명체가 다리가 자라 점프를 배우고 전에는 못 가던 언덕에 올라갑니다. 탐험하며 주운 취향 먹이를 골라 먹이면 생명체의 모습이 바뀝니다.
 
-| Python + PyOpenGL | three.js |
-|---|---|
-| ![python](docs/python.png) | ![web](docs/web.png) |
+> 문제 정의: 일상을 잘 관리하고 싶은 사용자는 작은 일상 목표를 달성하더라도, 숫자와 체크리스트 중심의 기록 방식에서는 성취감과 성장의 변화를 충분히 체감하기 어렵다.
 
-## 1. 트랙 고르기
+## 실행
 
-두 트랙은 같은 `scene.json`을 읽고, 같은 기능과 같은 강아지 행동을 구현합니다. 중간에 트랙을 바꿔도 장면은 그대로 옮겨집니다.
-
-| | Python + PyOpenGL (`python/`) | three.js (`web/`) |
-|---|---|---|
-| 렌더링 | 직접 작성한 GLSL 셰이더 (Blinn-Phong, shadow map, skinning) | three.js가 처리 (PBR, HDRI 환경광, 그림자) |
-| 장점 | 파이프라인 전체가 내 코드. 수업에서 배운 알고리즘을 직접 구현하기 좋음 | 적은 코드로 보기 좋은 결과. 브라우저 링크로 바로 시연 |
-| 이런 프로젝트에 | 셰이더 효과, 직접 만든 shadow/texture/BVH/CSG, 렌더링 기법 비교 | 상호작용이 많은 작품, 게임, 웹 전시, 많은 에셋과 애니메이션 |
-| 필요한 것 | Python 3.10 이상, uv | 웹 브라우저, 로컬 서버(Python 하나면 됨), 인터넷(three.js를 CDN에서 받음) |
-
-## 2. 실행
-
-### Python 트랙
+브라우저는 `file://`로 연 페이지에서 모델을 읽지 못하므로 로컬 서버가 필요합니다. three.js는 CDN에서 받으므로 인터넷 연결이 필요합니다.
 
 ```bash
-cd python
-uv sync          # 처음 한 번: pygame-ce, PyOpenGL, numpy 설치
-uv run main.py
-```
-
-### three.js 트랙
-
-브라우저는 보안 때문에 `file://`로 연 페이지에서 모델 파일을 읽지 못합니다. 그래서 로컬 서버가 필요합니다.
-
-```bash
-# P3-Starter-Pack 폴더(이 README가 있는 곳)에서
+# 이 README가 있는 폴더에서
 python -m http.server 8000
 ```
 
-브라우저에서 http://localhost:8000/web/ 을 엽니다. VS Code Live Server를 써도 됩니다. 이때도 서버의 루트는 `P3-Starter-Pack` 폴더여야 합니다(`web/`은 `../assets`, `../scene.json`을 읽습니다).
+브라우저에서 http://localhost:8000/web/ 을 엽니다.
 
-### 조작 (두 트랙 같음)
-
-| 키 | 동작 |
+| 주소 옵션 | 동작 |
 |---|---|
-| W A S D | 이동 (카메라 기준 방향) |
+| `?reset` | 저장된 진행을 지우고 처음부터 (시연용) |
+| `?debug` | 왼쪽 아래에 "성취 +1" 테스트 버튼 |
+| `?pivot=center` | Squash & Stretch를 몸 중심 기준으로 (비교용: 발이 땅에 묻힘) |
+
+## 조작
+
+| 입력 | 동작 |
+|---|---|
+| W A S D | 이동 (카메라 기준) |
 | Shift | 달리기 |
-| F | 공 던지기 (카메라가 보는 쪽으로) |
-| E | 손 흔들기 |
-| 마우스 왼쪽 클릭 | 물체 선택(노랗게 빛남), 땅이나 미니맵을 누르면 그곳으로 걸어감 |
-| 마우스 왼쪽 드래그 | 카메라 회전 |
-| 휠 | 확대, 축소 |
-| B | 충돌 영역(collider) 보기 |
-| M | 소리 끄기, 켜기 |
-| F12 | 스크린샷 |
-| Esc | 종료 (Python) |
+| Space | 점프 (Lv2부터), 공중에서 한 번 더 누르면 이단 점프 (Lv3부터) |
+| 마우스 드래그 / 휠 | 카메라 회전 / 확대 |
+| 클릭 | 그곳으로 걷기, 미니맵 클릭 이동 |
+| 오른쪽 패널 | 오늘의 작은 목표 추가, "했어요"로 완료 |
+| 아래 보관함 | 주운 먹이를 골라 무엇이 바뀌는지 보고 "먹이기" |
+| F / B / M | 공 던지기 / 충돌 영역 보기 / 소리 |
 
-## 3. 기본으로 구현된 것
+## 핵심 흐름
 
-- **glTF(GLB) 불러오기:** 노드 계층, base color(색 값과 텍스처). Python 트랙은 `gltf.py`에 로더를 직접 구현했습니다(외부 라이브러리 없음).
-- **애니메이션:** 노드 TRS keyframe 보간(위치, 크기는 선형, 회전은 slerp), 동작 사이 cross-fade
-- **GPU skinning:** 사람 캐릭터는 skinned mesh입니다(관절 7개). 강아지는 부위별 rigid 애니메이션입니다.
-- **조명:** 태양(directional light), 거리 안개, ACES tone mapping. 주변광은 Python 트랙이 하늘과 땅 색의 hemisphere ambient와 Blinn-Phong, three.js 트랙이 HDRI 환경광과 PBR(MeshStandardMaterial)
-- **그림자:** 플레이어를 따라다니는 shadow map(2048²). Python 트랙은 3×3 PCF를 셰이더에 직접 구현, three.js 트랙은 PCFSoftShadowMap
-- **3인칭 카메라:** 플레이어를 부드럽게 따라가는 orbit 카메라
-- **충돌:** 집, 차, 울타리는 AABB를 바닥에 투영한 사각형, 나무는 줄기 크기의 원. 캐릭터(원)를 밀어내는 방식이라 벽을 따라 미끄러집니다(`physics.py` `push_out`, `physics.js` `pushOut`). 꽃, 풀, 길처럼 낮은 물체는 막지 않습니다.
-- **공:** 중력과 semi-implicit Euler 적분, 땅과 벽에서 튀기(반발 계수), 굴러가며 느려지기(마찰)
-- **마우스 picking:** 화면 좌표에서 카메라 ray를 만들고 모든 물체의 AABB와 slab 방법으로 교차 검사. 가장 가까운 물체를 고르고, 땅이 더 가까우면 그 점으로 걸어갑니다(클릭 이동). 벽에 막혀 0.6초 동안 못 가면 멈춥니다.
-- **미니맵 HUD:** 위에서 내려다보는 직교 카메라로 장면을 한 번 더 그려 오른쪽 위 viewport(240×240 px, 가로세로 48 m)에 넣습니다. `glViewport`와 `glScissor`(three.js는 `setViewport`, `setScissor`)로 그리는 영역을 제한하고, 북쪽이 위입니다. 노란 화살표는 플레이어, 흰 선은 카메라 시야, 주황 점은 강아지, 빨간 점은 공, 초록 고리는 클릭 이동 목표입니다. Python 트랙은 지도 안에 걸치는 물체만 그리고(AABB culling), three.js는 frustum culling이 자동입니다.
-- **효과음:** 발소리(잔디와 포장도로를 구별), 공 던지기, 공 튀기기(땅, 벽), 강아지 짖기, 선택과 이동 클릭. 소리마다 세계 좌표가 있어 거리에 따라 작아지고(inverse 거리 모델) 좌우로 나뉩니다(equal-power panning). 귀는 캐릭터 머리에 두고 카메라 방향으로 돌립니다. 소리 목록과 음량은 `assets/sounds/sounds.json`.
-- **강아지 행동:** 아래 상태 기계
+1. 이름을 지어 줍니다. 처음에는 다리가 없어 걷기만 할 수 있습니다.
+2. 1.0 m 언덕 위에 수정이 보이지만 올라갈 수 없습니다(걸어서 오를 수 있는 높이는 0.3 m).
+3. 오늘의 목표를 하나 해내면 성취 +1 → Lv2, 다리가 자라고 점프를 배웁니다.
+4. 점프(최고 1.3 m)로 언덕에 올라 수정을 줍습니다. 보관함에 들어갈 뿐 바로 먹지는 않습니다.
+5. 보관함에서 수정을 골라 먹이면 수정이 곡선을 그리며 입으로 날아가고, 머리에 수정 뿔이 돋습니다.
+6. 성취 3개면 Lv3, 작은 날개가 생기고 이단 점프(약 2.6 m)로 2.2 m 탑 위의 별에 닿습니다.
 
-### 강아지 상태 기계 (`python/actors.py`, `web/actors.js`)
+목표를 하지 않은 날에도 이미 얻은 능력은 그대로이고, 퇴화나 벌점은 없습니다.
+
+## Starter Pack이 한 것과 내가 한 것
+
+첫 커밋이 Starter Pack 원본 그대로이고, 이후 커밋이 모두 이 프로젝트의 작업입니다(`git log --stat`).
+
+| 구분 | Starter Pack (그대로 사용) | 이 프로젝트에서 새로 만들거나 바꾼 것 |
+|---|---|---|
+| 캐릭터 | GLB 사람 캐릭터, skinning 애니메이션 | 기본 도형으로 조립한 생명체, 계층 구조, 절차적 애니메이션(`growth/creature.js`, `parts.js`) |
+| 이동 | WASD, 클릭 이동, 2D 충돌(`pushOut`) | 그대로 사용 |
+| 수직 운동 | 없음 (공에만 중력) | 중력, 점프, 이단 점프, 높이 있는 착지 판정(`growth/motion.js`) |
+| 충돌 | 바닥에 투영한 AABB와 원 | 같은 충돌체에 높이를 더해 "밟을 수 있는 면 / 벽"으로 구분 |
+| 애니메이션 | AnimationMixer 클립 재생 | 발 기준 Squash & Stretch(`growth/squash.js`), 베지에 먹이 궤적(`growth/bezier.js`) |
+| 장면 | 마을 `scene.json` | 시작 위치와 카메라 방향만 수정, 공원 서쪽에 놀이터 추가(`growth/playground.json`) |
+| 게임 시스템 | 강아지 상태 기계, observer 이벤트 | 목표, 성장 단계, 능력 해금, 먹이 수집, 보관함, 외형 슬롯, 저장(`growth/store.js`, `game.js`, `foods.js`) |
+| UI | 영어 도움말 HUD, 미니맵 | 성장 카드, 목표 패널, 보관함, 토스트(`growth/ui.js`, `growth.css`). 도움말은 한국어로 |
+| 소리 | 효과음 시스템과 라이브러리 | `sounds.json`에 점프, 착지, 수집, 먹기, 성장 역할 추가(파일은 팩 라이브러리) |
+
+`web/main.js`의 변경은 생명체 생성, 놀이터 로드, Space 키, 입력창 타이핑 무시, 카메라 높이 정도입니다.
+
+## 직접 구현한 그래픽스 기법
+
+| 기법 | 수업 | 파일 | 요약 |
+|---|---|---|---|
+| 피벗 기준 비균일 스케일 | 행렬과 변환 | `growth/squash.js` | M = T(c)·S(sx, sy, sz)·T(−c), c = 발. 부피 보존 sx = sz = 1/√sy, 감쇠 스프링으로 출렁임 |
+| 계층 변환 | 행렬과 변환 | `growth/creature.js` | root → squash → body → sockets. 귀, 뿔, 날개가 몸의 이동, 회전, 찌그러짐을 그대로 따라감 |
+| 중력과 높이 있는 착지 판정 | 충돌 감지 | `growth/motion.js` | 반암시적 오일러, v0 = √(2gh). 팩의 2D 충돌체에 높이를 더해 바닥/벽 구분, 이전 프레임 발 높이로 관통 방지 |
+| 구-구 수집 판정 | 충돌 감지 | `growth/foods.js` | \|p − f\|² < (r_p + r_f)², 3D라서 높은 곳 먹이는 점프해야 닿음 |
+| 베지에 곡선 | 곡선 | `growth/bezier.js` | de Casteljau로 2차 베지에. 끝점(입)을 매 프레임 다시 읽어 움직이는 목표를 따라감 |
+| 선형 보간 | 곡선 | `creature.js` | 다리, 날개 성장, 피부 발광 색, easeOutBack으로 새 부위가 튀어나옴 |
+
+three.js가 처리하는 것: 메시 삼각형 생성, 행렬 곱과 GPU 전송, 투영, 조명과 PBR 셰이딩, 그림자 맵.
+
+## 파일 구조
 
 ```
-WANDER ──플레이어가 6 m 안──▶ NOTICE ──0.5초──▶ APPROACH ──1.5 m까지 접근──▶ GREET ──2.6초──▶ FOLLOW
-  ▲  (집 주변 산책)          (멈춰서 쳐다봄)      (달려옴)                (깡충 3번, 춤추며 한 바퀴)   (졸졸 따라옴)
-  │                                                                                              │
-  └────────────────────────── 플레이어가 11 m 넘게 멀어짐 (Shift로 달려 따돌리기) ───────────────────┘
-
-공을 던지면 (어느 상태에서든, 플레이어가 11 m 안에 있으면)
-  CHASE ──공이 멈추고 입이 닿음──▶ RETURN ──플레이어 앞 1.5 m──▶ DROP ──1초──▶ FOLLOW
-  (공을 쫓아 달림)                 (입에 물고 달려옴)              (내려놓고 꼬리 흔들기)
+web/
+  index.html, main.js           Starter Pack (연결 부분만 수정)
+  actors.js, physics.js, minimap.js, sound.js   Starter Pack 그대로
+  growth/                       이 프로젝트에서 새로 작성
+    creature.js   생명체: 계층 구조, 상태 기계, 점프, 먹기, 외형
+    parts.js      몸, 얼굴, 다리, 날개, 외형 부위 (기본 도형)
+    motion.js     중력, 점프, 착지 판정
+    squash.js     Squash & Stretch
+    bezier.js     de Casteljau
+    playground.json / playground.js   발판 데이터와 생성
+    foods.js      먹이 모델과 수집
+    store.js      상태, 레벨, 먹이 표, 저장
+    ui.js, growth.css   패널
+    game.js       위 모듈 연결
+    effects.js    반짝이 효과
 ```
 
-- 반경과 속도는 `Dog` 클래스 맨 위 상수입니다. 바꿔 가며 느낌을 조절해 보세요.
-- 이벤트는 observer 패턴으로 연결합니다. 강아지가 인사를 시작하면 `on_greet`(JS는 `onGreet`), 플레이어가 공을 던지면 `on_throw`(`onThrow`)에 등록된 함수가 불립니다. 예제는 이것으로 플레이어가 손을 흔들게 하고, 강아지가 공을 쫓게 합니다.
-- 효과음도 같은 방식입니다. `on_step`, `on_hit`(공), `on_bark`에 소리를 내는 함수를 등록했을 뿐이라, 게임 코드는 소리를 모릅니다. 새 소리를 붙이려면 이벤트에 함수 하나를 더 등록하면 됩니다.
-- 한 번 인사한 뒤에는 따라다니기만 합니다. 멀리 떠났다가 다시 오면 또 인사합니다.
+## 에셋 출처와 라이선스
 
-## 4. 장면 바꾸기: `scene.json`
+새로 추가한 외부 에셋은 없습니다. 생명체, 발판, 먹이는 모두 코드로 만든 기본 도형입니다. 모델, HDRI, 효과음은 Starter Pack에 들어 있던 것으로, 출처와 라이선스는 [`ASSETS.md`](ASSETS.md)에 있습니다(Kenney 등 CC0). 추가로 사용한 효과음 파일:
 
-```jsonc
-{
-  "kitScale": { "mini-characters": 2.2, "cube-pets": 0.55, "city-kit-suburban": 6.0, "car-kit": 1.4,
-                "nature-kit": 3.0, "city-kit-roads": 8.0, "city-kit-commercial": 8.0 },
-  "ground": { "size": 160, "color": "#7cb85a" },          // 색은 sRGB hex
-  "sun": { "direction": [-0.45, -1.0, -0.35], "color": [1.0, 0.95, 0.85], "intensity": 2.0 },
-  "player": { "model": "mini-characters/character-female-b.glb", "pos": [0, 0, 6], "rotY": 0 },
-  "dog": { "model": "cube-pets/animal-dog.glb", "pos": [10, 0, -6], "home": [10, 0, -6], "wanderRadius": 4 },
-  "props": [
-    { "model": "city-kit-roads/road-straight.glb", "pos": [-8, -0.08, -16], "rotY": 0 },
-    { "model": "city-kit-suburban/building-type-a.glb", "pos": [-48, 0, -27], "rotY": 0 },
-    { "model": "nature-kit/tree_oak.glb", "pos": [12, 0, 3], "rotY": 40, "scale": 1.1 }
-  ]
-}
-```
+- `kenney-digital-audio/phaseJump1.ogg`, `phaseJump3.ogg` (점프)
+- `kenney-interface-sounds/drop_002.ogg`, `error_004.ogg`, `confirmation_002.ogg`, `pluck_001.ogg`, `pluck_002.ogg`, `maximize_006.ogg`
+- `kenney-music-jingles/pizzicato/jingles_PIZZI00.ogg` (성장)
 
-- 단위는 미터, y가 위쪽입니다. `rotY`는 y축 회전(도), `scale`은 키트 배율에 곱해집니다.
-- 모델 경로는 `assets/models/` 아래 상대 경로입니다. 각 키트의 `Preview.png`에서 모델을 고르세요.
-- **마을 격자:** 도로 타일 한 장이 8 m입니다. 타일 중심을 8의 배수 좌표에 두면 이어집니다. 차도 높이를 땅과 맞추려고 도로 타일은 `y = -0.08`에 둡니다(인도는 8 cm 높게 올라옵니다). `road-straight`는 `rotY` 0이면 동서 방향, 90이면 남북 방향입니다.
-- **충돌 규칙:** 길, 타일처럼 낮은 것은 막지 않고, 나무, 가로등, 표지판, 파라솔은 줄기나 기둥만 막습니다(`physics.py`의 `SKIP`, `POLES`).
-- **다른 장면 파일:** `CG_SCENE=my_scene.json uv run main.py`, 웹은 `?scene=my_scene.json`. 팩 폴더 기준 경로입니다.
-- 캐릭터는 `mini-characters/character-*.glb` 20명 중에서, 강아지 자리에는 `cube-pets/animal-*.glb` 24종 중 아무거나 넣을 수 있습니다(애니메이션 이름이 같습니다).
+## AI 사용
 
-## 5. 코드 구조
+기획 정리와 코드 작성에 Claude(Anthropic)를 사용했습니다. 커밋 메시지의 `Co-Authored-By` 줄로 표시되어 있습니다. 상세 내역은 보고서에 적습니다.
 
-### `python/`
-
-| 파일 | 내용 |
-|---|---|
-| `main.py` | 창, 입력, 게임 루프 |
-| `gltf.py` | GLB 파서, 노드 계층, skin, 애니메이션 샘플링과 cross-fade (GL 코드 없음) |
-| `renderer.py` | OpenGL 3.3 core: VAO 업로드, 셰이더, shadow map, AABB 선 그리기 |
-| `scene.py` | `scene.json` 읽기, `Instance`(위치, 회전, 크기, AABB), collider 만들기, 코드로 만든 바닥과 공 |
-| `physics.py` | 충돌(원 밀어내기), 공 물리, 마우스 ray와 AABB, 땅 교차 |
-| `minimap.py` | 미니맵: 두 번째 카메라, viewport와 scissor, 아이콘, 지도 클릭 |
-| `sound.py` | 효과음: pygame.mixer, 거리 감쇠, 좌우 패닝, 녹화용 믹스 |
-| `camera.py` | perspective, look-at, ortho 행렬과 3인칭 카메라 |
-| `actors.py` | `Player`, `Dog` (상태 기계) |
-
-### `web/`
-
-| 파일 | 내용 |
-|---|---|
-| `index.html` | import map(three.js 0.170.0), 화면 안내 |
-| `main.js` | 렌더러, 조명, HDRI, 모델 배치, 카메라, 입력, picking, 루프 |
-| `actors.js` | `Animator`(AnimationMixer 감싸기), `Player`, `Dog` |
-| `physics.js` | `physics.py`와 같은 충돌, 공, picking |
-| `minimap.js` | `minimap.py`와 같은 미니맵. 아이콘은 layer 1에 두어 미니맵 카메라만 그림 |
-| `sound.js` | `sound.py`와 같은 효과음. `THREE.AudioListener`, `THREE.PositionalAudio`. 브라우저는 첫 클릭이나 키 입력 뒤에 소리를 켭니다 |
-
-### 시연 각본 `docs/demo.json`
-
-시간별 동작 목록입니다. 두 트랙 모두 이 각본을 재생할 수 있습니다. 같은 입력에 대한 결과를 비교하거나 시연 영상을 만들 때 씁니다.
-
-- Python: `CG_DEMO=../docs/demo.json uv run main.py` (Windows PowerShell은 `$env:CG_DEMO="../docs/demo.json"; uv run main.py`). `CG_REC=demo.mp4`를 더하면 ffmpeg로 영상을 저장합니다.
-- three.js: http://localhost:8000/web/?demo=../docs/demo.json
-
-## 6. 확장 아이디어 (수업 내용과 연결)
-
-| 주제 | 해 볼 만한 것 |
-|---|---|
-| 텍스처 (W99 Texture Mapping) | `assets/textures`의 PBR 세트로 바닥에 albedo, normal, roughness 입히기. tangent space normal map 직접 구현 |
-| 조명과 재질 (W12) | 낮과 밤 전환, 가로등 point light 여러 개, HDRI 바꾸기, cascaded shadow map |
-| 가시성과 BVH (W10, W11) | AABB로 view frustum culling, 마우스 클릭 picking(ray와 AABB 교차), BVH로 가속 |
-| 게임 패턴 (W13) | 강아지 여러 마리, 쓰다듬기(근접 트리거), 겁 많은 고양이(같은 상태 기계로 반대 행동), 꽃 모으기와 점수, 저장과 불러오기 |
-| CSG와 SDF (W14) | SDF로 만든 오브젝트를 장면에 섞기, 레이마칭 하늘이나 물 |
-| 애니메이션 | 발이 땅에 맞는 걸음(속도와 동작 재생 속도 맞추기), 점프와 중력, 자동차 운전(`drive` 동작, 바퀴 노드 회전) |
-| 충돌과 길 찾기 | 회전된 물체의 OBB 충돌, 공과 캐릭터의 충돌, 클릭 이동에 A* 길 찾기(지금은 직선으로 가다 막히면 멈춤) |
-| 소리 | 배경 소리(새, 바람, 차 소리)를 구역별로, 강아지 발소리, 소리가 벽에 가려지면 작아지기(ray로 가림 검사), 도플러 효과 |
-| 미니맵 | 카메라 방향으로 돌아가는 지도, 원형 마스크, 확대와 축소, 지나간 길 표시, 안개 낀 미탐험 지역 |
-| 선택 | AABB 대신 삼각형 단위 ray 교차(정확한 picking), 선택한 물체 드래그로 옮기기, 장면 편집기 |
-
-## 7. 알아 둘 점
-
-- **Python 트랙 성능:** 물체가 아주 많아지면 Python의 draw call 비용이 커집니다. 같은 모델을 많이 쓰면 instancing(`glDrawElementsInstanced`)을 해 보세요. GL 오류를 추적할 때는 `main.py` 위쪽의 `OpenGL.ERROR_CHECKING`을 `True`로 바꾸세요(대신 느려집니다).
-- **Python 트랙 재질:** base color만 씁니다. normal, roughness 맵은 확장 과제로 남겨 두었습니다.
-- **three.js 트랙:** 같은 skinned 캐릭터를 여러 번 배치할 때는 `SkeletonUtils.clone`을 써야 합니다(예제 `place()`가 이미 그렇게 합니다).
-- **에셋 라이선스:** `ASSETS.md`를 보세요. 코드로 만든 던지기 소리 두 개(earshot, MIT)를 빼면 모두 CC0입니다.
+Starter Pack의 원래 README는 [`docs/STARTER_PACK_README.md`](docs/STARTER_PACK_README.md)에 있습니다.
