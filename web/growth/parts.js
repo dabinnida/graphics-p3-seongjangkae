@@ -23,7 +23,7 @@ function mesh(geometry, material, { pos = [0, 0, 0], scale = [1, 1, 1], rot = [0
 
 export const BODY_R = 0.42;        // body sphere radius (m)
 export const BODY_FLAT = 0.92;     // body is a slightly flattened ellipsoid
-export const BODY_COLOR = '#ffcfdf';
+export const BODY_COLOR = '#ffadc6';
 
 // Body ellipsoid + face. The body material is returned separately, because skin
 // looks (glow, colour) change this one material.
@@ -58,7 +58,7 @@ export function makeBody() {
 // Small round feet for level 1 (a blob that waddles).
 export function makeNubs() {
   const group = new THREE.Group();
-  const m = toy('#ffc9d8');
+  const m = toy('#ff9fbb');
   for (const sx of [-1, 1]) group.add(mesh(new THREE.SphereGeometry(0.09, 16, 10), m, { pos: [sx * 0.16, 0.04, 0.1], scale: [1, 0.5, 1.3] }));
   return group;
 }
@@ -67,7 +67,7 @@ export function makeNubs() {
 export const LEG_LEN = 0.2;
 export function makeLegs() {
   const group = new THREE.Group();
-  const m = toy('#ffc9d8');
+  const m = toy('#ff9fbb');
   const hips = [];
   for (const sx of [-1, 1]) {
     const hip = new THREE.Group();

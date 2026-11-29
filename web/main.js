@@ -101,7 +101,7 @@ const playground = await loadPlayground();
 colliders.push(...buildPlatforms(playground, scene).colliders);
 
 // the pack's human Player is replaced by the creature (same interface: pos, obj, update, throw, wave)
-const player = new Creature(colliders);
+const player = new Creature(colliders, { pivot: params.get('pivot') ?? 'feet' });
 player.pos.set(...(data.player.pos ?? [0, 0, 0]));
 player.obj.rotation.y = THREE.MathUtils.degToRad(data.player.rotY ?? 0);
 player.obj.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
@@ -356,7 +356,7 @@ if (params.get('t')) {
 } else {
   renderer.setAnimationLoop(() => {
     const dt = Math.min(clock.getDelta(), 0.05);
-    step(dt);
+    if (!window.__game.paused) step(dt);
     renderFrame();
     hudDog.textContent = dog.state;
     frames++; fpsTime += dt;

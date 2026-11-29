@@ -16,6 +16,7 @@ import * as THREE from 'three';
 import { turnToward, headingOf } from '../actors.js';
 import { BODY_R, BODY_FLAT, makeBody, makeLegs, makeNubs } from './parts.js';
 import { Motion } from './motion.js';
+import { Squash, squashTarget } from './squash.js';
 
 const BODY_Y0 = BODY_R * BODY_FLAT;   // body centre when it sits on the ground
 
@@ -24,16 +25,19 @@ export class Creature {
   static RADIUS = 0.4;                // m, for collision
   static THROW_SPEED = [5.5, 3.5];    // m/s forward, up
   static JUMP_HEIGHT = 1.3;           // m, apex of one jump (hill tops are 1.0 m)
-  static CROUCH_TIME = 0.08;          // s, anticipation before leaving the ground
+  static CROUCH_TIME = 0.1;           // s, anticipation before leaving the ground
   static BUFFER = 0.12;               // s, a jump pressed just before landing still counts
 
-  constructor(colliders = []) {
+  constructor(colliders = [], { pivot = 'feet' } = {}) {
     this.colliders = colliders;
     this.obj = new THREE.Group();
     this.obj.name = 'creature';
 
     this.squashNode = new THREE.Group();
     this.obj.add(this.squashNode);
+    // c = the feet (origin of the creature). '?pivot=center' scales about the body centre
+    // instead, to show why the pivot matters (the feet then sink into the ground)
+    this.squash = new Squash(this.squashNode, new THREE.Vector3(0, pivot === 'center' ? BODY_Y0 : 0, 0));
 
     this.nubs = makeNubs();
     this.legs = makeLegs();
@@ -104,6 +108,7 @@ export class Creature {
     }
     if (this.motion.canJumpFromGround() && this.state !== 'CROUCH') {
       this.setState('CROUCH');                 // squash down first, launch in update()
+      this.squash.kick(-4);
     } else if (!this.motion.grounded && this.jumpsUsed < this.maxJumps && this.jumpsUsed > 0) {
       this.launch();                           // double jump: no crouch in mid-air
     } else {
@@ -113,12 +118,14 @@ export class Creature {
   launch() {
     this.jumpsUsed++;
     this.motion.launch(Creature.JUMP_HEIGHT);
+    this.squash.kick(4);
     this.setState('AIR');
     for (const f of this.onJump) f(this, this.jumpsUsed);
   }
   landed(impact) {
     this.jumpsUsed = 0;
     this.landImpact = impact;
+    this.squash.kick(-0.35 * impact);
     this.setState('LAND');
     for (const f of this.onLand) f(this, impact);
     if (this.jumpBuffer > 0 && this.maxJumps > 0) { this.jumpBuffer = 0; this.setState('CROUCH'); }
@@ -186,6 +193,10 @@ export class Creature {
     const shut = this.blink < 0.12;
     for (const e of this.bodyParts.eyes) e.scale.y = shut ? 0.12 : 1;
     if (this.blink < 0) this.blink = 2.5 + 2 * Math.random();
+
+    // squash & stretch target from the state, then the spring
+    this.squash.target = squashTarget(this.state, { vy: this.motion.vy, impact: this.landImpact ?? 0, t: this.t, stateTime: this.stateTime });
+    this.squash.update(dt, this.t);
 
     // "not yet" wiggle when Space is pressed before the jump is learned
     if (this.wiggle > 0) {
