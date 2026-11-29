@@ -135,7 +135,7 @@ dog.onBark.push((dg) => sound.play('bark', up(dg.pos, 0.5)));
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.resume());
 
 // My Little Growth: goals, levels and abilities (growth/game.js)
-const growth = setupGrowth({ scene, player, sound, params });
+const growth = setupGrowth({ scene, player, sound, params, playground });
 
 // collider outlines for the B key
 const colliderView = new THREE.Group();

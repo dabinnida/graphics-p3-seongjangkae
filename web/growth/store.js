@@ -98,6 +98,15 @@ export class Store {
     if (after.lv > before.lv) this.emit('levelUp', { from: before, to: after });
   }
 
+  isCollectedToday(pickupId) { return this.state.collected[pickupId] === today(); }
+
+  // food picked up in the world: it goes to the inventory, it is NOT eaten yet
+  collect(pickupId, food) {
+    this.state.collected[pickupId] = today();
+    this.state.inventory[food] = (this.state.inventory[food] ?? 0) + 1;
+    this.emit('collected', { pickupId, food });
+  }
+
   // test and debug only (?debug): an achievement without a goal
   debugAchieve() {
     const g = this.addGoal('(테스트) 성취 +1');

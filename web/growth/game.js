@@ -2,14 +2,24 @@
 // main.js calls setupGrowth() once and growth.update(dt) every frame.
 import * as THREE from 'three';
 import { Store } from './store.js';
-import { GrowthUI } from './ui.js';
+import { GrowthUI, josa } from './ui.js';
+import { FoodField } from './foods.js';
+import { FOODS } from './store.js';
 import { Sparkles } from './effects.js';
 
-export function setupGrowth({ scene, player, sound, params }) {
+export function setupGrowth({ scene, player, sound, params, playground }) {
   const store = new Store();
   const ui = new GrowthUI(store);
   const sparkles = new Sparkles(scene);
   const at = (h) => player.pos.clone().add(new THREE.Vector3(0, h, 0));
+
+  // taste food in the world: touching it puts it in the inventory (eating is a separate choice)
+  const foods = new FoodField(scene, playground.pickups, store);
+  foods.onCollect.push((it) => {
+    sound.play('collect', it.model.position.clone());
+    sparkles.burst(it.model.position, { count: 10, color: '#fff3a8', speed: 1.5, up: 1.5 });
+    ui.toast(`${josa(FOODS[it.food].name, '을', '를')} 주웠어요. 보관함에서 골라 먹일 수 있어요`);
+  });
 
   // the creature starts with the abilities of the current level, without the growing show
   player.setLevel(store.level, false);
@@ -49,7 +59,7 @@ export function setupGrowth({ scene, player, sound, params }) {
   }
 
   return {
-    store, ui, sparkles,
-    update(dt) { sparkles.update(dt); },
+    store, ui, sparkles, foods,
+    update(dt) { sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }

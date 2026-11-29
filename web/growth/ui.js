@@ -1,7 +1,9 @@
 // HTML panels over the 3D canvas: growth status, today's goals, toasts, naming.
 // The panels never touch the 3D scene; they call store actions and re-draw
 // themselves when the store emits an event.
-import { LEVELS, GOAL_IDEAS, levelOf, nextLevel, today } from './store.js';
+import { LEVELS, GOAL_IDEAS, FOODS, levelOf, nextLevel, today } from './store.js';
+
+export const FOOD_ICON = { leaf: '🍃', mushroom: '🍄', crystal: '💎', star: '⭐' };
 
 const el = (tag, attrs = {}, ...children) => {
   const e = document.createElement(tag);
@@ -14,6 +16,9 @@ const el = (tag, attrs = {}, ...children) => {
   return e;
 };
 const esc = (s) => s;   // text nodes are used everywhere, so no HTML escaping is needed
+// Korean particles that depend on whether the last syllable has a final consonant
+const batchim = (s) => { const c = s.charCodeAt(s.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 !== 0; };
+export const josa = (s, withB, without) => s + (batchim(s) ? withB : without);
 
 export class GrowthUI {
   constructor(store) {
@@ -24,7 +29,9 @@ export class GrowthUI {
     this.status = el('div', { id: 'mlg-status', class: 'mlg-card' });
     this.goals = el('div', { id: 'mlg-goals', class: 'mlg-card' });
     this.toasts = el('div', { id: 'mlg-toasts' });
-    this.root.append(this.status, this.goals, this.toasts);
+    this.inventory = el('div', { id: 'mlg-inventory' });
+    this.selected = null;          // food chosen in the inventory
+    this.root.append(this.status, this.goals, this.toasts, this.inventory);
 
     store.on('change', () => this.render());
     this.render();
@@ -55,6 +62,37 @@ export class GrowthUI {
   render() {
     this.renderStatus();
     this.renderGoals();
+    this.renderInventory();
+  }
+
+  // bottom bar: what was collected. Collecting and eating are separate steps:
+  // choose a food here first, then read what it will do.
+  renderInventory() {
+    const inv = this.store.state.inventory;
+    const slots = Object.entries(FOODS).map(([id, f]) => {
+      const n = inv[id] ?? 0;
+      return el('button', {
+        class: `mlg-slot${n ? '' : ' empty'}${this.selected === id ? ' sel' : ''}`,
+        title: n ? `${f.name} ${n}개` : `${f.name}: 아직 없어요`,
+        onclick: () => { this.selected = this.selected === id || !n ? null : id; this.renderInventory(); },
+      }, el('span', { class: 'mlg-food' }, FOOD_ICON[id]), el('span', { class: 'mlg-count' }, n ? `×${n}` : ''), el('small', {}, f.name));
+    });
+    const detail = this.selected && (inv[this.selected] ?? 0) > 0 ? this.foodDetail(this.selected) : null;
+    if (!detail) this.selected = null;
+    this.inventory.replaceChildren(detail ?? '', el('div', { class: 'mlg-card mlg-bag' }, el('b', {}, '보관함'), ...slots));
+  }
+
+  foodDetail(id) {
+    const f = FOODS[id];
+    const cur = this.store.state.equipped[f.slot];
+    const swap = cur && cur !== f.look ? ` (지금 ${josa(this.lookName(cur), '과', '와')} 바뀌어요)` : '';
+    return el('div', { class: 'mlg-card mlg-detail' },
+      el('div', {}, el('b', {}, `${FOOD_ICON[id]} ${f.name}`)),
+      el('div', { class: 'mlg-sub' }, `먹으면: ${f.where}에 ${f.lookName}${swap}`));
+  }
+
+  lookName(look) {
+    return Object.values(FOODS).find((f) => f.look === look)?.lookName ?? look;
   }
 
   renderStatus() {
