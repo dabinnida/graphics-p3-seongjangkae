@@ -122,6 +122,10 @@ export class GrowthUI {
       el('div', { class: 'mlg-bar' }, el('div', { class: 'mlg-fill', style: `width:${pct}%` })),
       el('div', { class: 'mlg-sub' }, next ? `다음 성장(${next.ability})까지 목표 ${next.need - s.totalDone}개` : '모든 능력을 얻었어요'),
       el('ul', { class: 'mlg-abilities' }, ...abilities),
+      el('button', { class: 'mlg-ghost mlg-reset', onclick: (e) => {
+        if (e.target.dataset.sure) { location.href = location.pathname + '?reset'; return; }
+        e.target.dataset.sure = '1'; e.target.textContent = '정말 처음부터? 한 번 더 누르세요';
+      } }, '처음부터 다시'),
     );
   }
 

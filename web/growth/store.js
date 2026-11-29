@@ -51,6 +51,26 @@ export function freshState() {
   };
 }
 
+// ------------------------------------------------------------ saving (localStorage)
+export const SAVE_KEY = 'my-little-growth-v1';
+
+export function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!saved || saved.version !== 1) return freshState();
+    // merge with defaults so a save from an older build still has every field
+    const s = { ...freshState(), ...saved };
+    s.equipped = { ...freshState().equipped, ...saved.equipped };
+    return s;
+  } catch {
+    return freshState();
+  }
+}
+export function saveState(state) {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch { /* private mode: play without saving */ }
+}
+export function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ } }
+
 export class Store {
   constructor(state = freshState()) {
     this.state = state;

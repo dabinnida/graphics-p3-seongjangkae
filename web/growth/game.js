@@ -4,11 +4,14 @@ import * as THREE from 'three';
 import { Store } from './store.js';
 import { GrowthUI, josa } from './ui.js';
 import { FoodField } from './foods.js';
-import { FOODS, LOOK_NAME } from './store.js';
+import { FOODS, LOOK_NAME, loadState, saveState, clearSave } from './store.js';
 import { Sparkles } from './effects.js';
 
 export function setupGrowth({ scene, player, sound, params, playground }) {
-  const store = new Store();
+  // ?reset starts over (for demos); otherwise continue from the last visit
+  if (params.has('reset')) clearSave();
+  const store = new Store(loadState());
+  store.on('change', (e, state) => saveState(state));
   const ui = new GrowthUI(store);
   const sparkles = new Sparkles(scene);
   const at = (h) => player.pos.clone().add(new THREE.Vector3(0, h, 0));

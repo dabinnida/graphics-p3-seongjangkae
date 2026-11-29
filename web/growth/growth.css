@@ -60,3 +60,4 @@
 .mlg-detail .mlg-primary { margin-top: 6px; }
 .mlg-looks { display: flex; gap: 6px; align-items: center; padding: 6px 12px; font-size: 12px; }
 .mlg-chip.on { background: #ffe1eb; border-style: solid; color: #c24d78; }
+.mlg-reset { font-size: 11px; padding: 4px 0 0; }
