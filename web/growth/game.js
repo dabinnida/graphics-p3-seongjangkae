@@ -1,0 +1,55 @@
+// Wires the growth system to the pack's game: store <-> UI <-> creature <-> sound.
+// main.js calls setupGrowth() once and growth.update(dt) every frame.
+import * as THREE from 'three';
+import { Store } from './store.js';
+import { GrowthUI } from './ui.js';
+import { Sparkles } from './effects.js';
+
+export function setupGrowth({ scene, player, sound, params }) {
+  const store = new Store();
+  const ui = new GrowthUI(store);
+  const sparkles = new Sparkles(scene);
+  const at = (h) => player.pos.clone().add(new THREE.Vector3(0, h, 0));
+
+  // the creature starts with the abilities of the current level, without the growing show
+  player.setLevel(store.level, false);
+
+  store.on('goalDone', ({ goal }) => {
+    ui.toast(`"${goal.title}" 해냈어요! 성취 +1`);
+    sound.play('goal');
+    sparkles.burst(at(0.6), { count: 8, color: '#ffb3c9', speed: 1.2, up: 2 });
+  });
+  store.on('levelUp', ({ to }) => {
+    player.setLevel(to, true);
+    sparkles.burst(at(0.5), { count: 26 });
+    sound.play('levelup');
+    const how = to.jumps === 1 ? 'Space로 뛰어 보세요' : '공중에서 Space를 한 번 더 누르세요';
+    setTimeout(() => ui.toast(`${to.ability}를 배웠어요! ${how}`, 'big'), 700);
+  });
+
+  // Space before the jump is learned: say why, kindly, not too often
+  let nopeAt = -10;
+  player.onJumpLocked.push(() => {
+    sound.play('nope');
+    if (performance.now() / 1000 - nopeAt > 4) {
+      nopeAt = performance.now() / 1000;
+      ui.toast('아직 다리가 없어서 점프를 못 해요. 오늘의 작은 목표를 하나 해내면 자라요.');
+    }
+  });
+  player.onJump.push((pl, n) => sound.play(n === 2 ? 'jump2' : 'jump', at(0.3)));
+  player.onLand.push((pl, v) => { if (v > 3) sound.play('land', at(0), Math.min(1, v / 9)); });
+
+  if (params.has('debug')) {
+    const b = document.createElement('button');
+    b.textContent = '(debug) 성취 +1';
+    b.className = 'mlg-primary';
+    b.style.cssText = 'position:fixed;left:12px;bottom:110px;pointer-events:auto;';
+    b.onclick = () => store.debugAchieve();
+    document.body.append(b);
+  }
+
+  return {
+    store, ui, sparkles,
+    update(dt) { sparkles.update(dt); },
+  };
+}

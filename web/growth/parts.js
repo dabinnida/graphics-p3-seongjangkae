@@ -79,3 +79,19 @@ export function makeLegs() {
   }
   return { group, hips };
 }
+
+// Small wings on the back for level 3 (double jump). They flap on the second jump.
+export function makeWinglets() {
+  const group = new THREE.Group();
+  const m = toy('#fff4fa', { roughness: 0.4 });
+  const wings = [];
+  for (const sx of [-1, 1]) {
+    const pivot = new THREE.Group();               // hinge where the wing meets the back
+    pivot.position.set(sx * 0.2, 0.08, -0.3);
+    pivot.rotation.y = sx * 0.5;
+    pivot.add(mesh(new THREE.SphereGeometry(0.16, 20, 12), m, { pos: [sx * 0.13, 0.04, 0], scale: [1, 0.6, 0.18], rot: [0, 0, sx * 0.35] }));
+    group.add(pivot);
+    wings.push(pivot);
+  }
+  return { group, wings };
+}

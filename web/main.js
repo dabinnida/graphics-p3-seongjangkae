@@ -11,6 +11,7 @@ import { Minimap, RANGE, SIZE } from './minimap.js';
 import { Sound } from './sound.js';
 import { Creature } from './growth/creature.js';   // My Little Growth: the player is a growing creature
 import { loadPlayground, buildPlatforms } from './growth/playground.js';
+import { setupGrowth } from './growth/game.js';
 
 const MODELS = '../assets/models/';
 const params = new URLSearchParams(location.search);   // test options: cam, demo, t
@@ -132,6 +133,9 @@ player.onThrow.push((pl) => sound.play('throw', up(pl.pos, 1.2)));
 ball.onHit.push((b, kind, v) => sound.play(kind === 'ground' ? 'bounce' : 'wall', b.pos.clone(), Math.min(1, v / 5)));
 dog.onBark.push((dg) => sound.play('bark', up(dg.pos, 0.5)));
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.resume());
+
+// My Little Growth: goals, levels and abilities (growth/game.js)
+const growth = setupGrowth({ scene, player, sound, params });
 
 // collider outlines for the B key
 const colliderView = new THREE.Group();
@@ -257,6 +261,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
   if (e.button === 0 && dragged < CLICK_PIXELS) click(e.clientX, e.clientY);
 });
 addEventListener('wheel', (e) => {
+  if (e.target !== renderer.domElement) return;   // scrolling a panel is not zooming
   cam.dist = THREE.MathUtils.clamp(cam.dist * 0.9 ** (-Math.sign(e.deltaY)), 3, 30);
 });
 
@@ -323,6 +328,7 @@ function step(dt) {
     stuck = moved < 0.3 * Creature.WALK * dt ? stuck + dt : 0;
     if (stuck > 0.6) walkTarget = null;
   }
+  growth.update(dt);
   dog.update(dt, player.pos);
   ball.update(dt, colliders);
   marker.visible = walkTarget !== null;
@@ -343,7 +349,7 @@ const hudFps = document.getElementById('fps');
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
 updateCamera(0);
-window.__game = { player, dog, ball, colliders, keys, camera, step };   // for debugging in the browser console
+window.__game = { player, dog, ball, colliders, keys, camera, step, growth };   // for debugging in the browser console
 
 if (params.get('t')) {
   // test mode: simulate a fixed number of 1/60 s steps, then keep showing that frame

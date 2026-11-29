@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>P3 Starter (three.js)</title>
+<title>My Little Growth</title>
+<link rel="stylesheet" href="./growth/growth.css">
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; background: #b8d6f7; font-family: system-ui, sans-serif; }
   canvas { display: block; }
@@ -22,9 +23,9 @@
 </head>
 <body>
 <div id="hud">
-  WASD move, Shift sprint, F throw ball, E wave<br>
-  Click: select or walk there (also on the minimap), drag: turn camera, wheel: zoom<br>
-  B colliders, M mute, F12 screenshot<br>
+  WASD 이동, Shift 달리기, Space 점프(배운 뒤), F 공 던지기<br>
+  클릭: 선택이나 그곳으로 걷기, 드래그: 카메라 회전, 휠: 확대<br>
+  B 충돌 영역, M 소리, F12 스크린샷<br>
   dog: <b id="dogstate">-</b> &nbsp; selected: <b id="selected">-</b> &nbsp; <span id="fps"></span>
 </div>
 <script>

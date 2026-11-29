@@ -14,7 +14,7 @@
 //       └ sockets: ears, headTop, tail   one look per socket (look slots)
 import * as THREE from 'three';
 import { turnToward, headingOf } from '../actors.js';
-import { BODY_R, BODY_FLAT, makeBody, makeLegs, makeNubs } from './parts.js';
+import { BODY_R, BODY_FLAT, makeBody, makeLegs, makeNubs, makeWinglets } from './parts.js';
 import { Motion } from './motion.js';
 import { Squash, squashTarget } from './squash.js';
 
@@ -51,6 +51,10 @@ export class Creature {
     this.body.add(b.group);
     this.squashNode.add(this.body);
 
+    this.winglets = makeWinglets();
+    this.winglets.group.scale.setScalar(0);
+    this.body.add(this.winglets.group);
+
     this.sockets = {};
     for (const [name, pos] of Object.entries({ ears: [0, 0.18, 0], headTop: [0, 0.3, 0], tail: [0, -0.1, -0.38] })) {
       const s = new THREE.Group();
@@ -61,7 +65,7 @@ export class Creature {
 
     this.motion = new Motion(this.obj.position, Creature.RADIUS, colliders);
     this.motion.onLand.push((v) => this.landed(v));
-    this.maxJumps = 2;         // 0 = cannot jump yet, 1 = jump, 2 = double jump (set by the level)
+    this.maxJumps = 0;         // 0 = cannot jump yet, 1 = jump, 2 = double jump (set by the level)
     this.jumpsUsed = 0;
     this.jumpBuffer = 0;
     this.onJump = [];          // observers: f(creature, nth jump)
@@ -69,6 +73,10 @@ export class Creature {
     this.onJumpLocked = [];    // observers: f(creature), Space pressed before jumping is learned
 
     this.legGrow = 0;          // 0..1, animated when the legs appear
+    this.wingGrow = 0;
+    this.growTarget = { legs: 0, wings: 0 };
+    this.busy = false;         // growing or eating: controls paused for a moment
+    this.happy = 0; this.wiggle = 0; this.flap = 0;
     this.state = 'IDLE';
     this.stateTime = 0;
     this.walkPhase = 0;
@@ -98,6 +106,15 @@ export class Creature {
     for (const f of this.onThrow) f(this);
   }
 
+  // a new level: abilities change now, the body grows over about a second
+  setLevel(level, animate = false) {
+    this.maxJumps = level.jumps;
+    this.growTarget = { legs: level.lv >= 2 ? 1 : 0, wings: level.lv >= 3 ? 1 : 0 };
+    if (!animate) { this.legGrow = this.growTarget.legs; this.wingGrow = this.growTarget.wings; return; }
+    this.setState('GROW');
+    this.busy = true;
+  }
+
   // Space pressed
   jumpPressed() {
     if (this.busy) return;
@@ -120,6 +137,7 @@ export class Creature {
     this.motion.launch(Creature.JUMP_HEIGHT);
     this.squash.kick(4);
     this.setState('AIR');
+    if (this.jumpsUsed === 2) this.flap = 0.5;
     for (const f of this.onJump) f(this, this.jumpsUsed);
   }
   landed(impact) {
@@ -135,6 +153,7 @@ export class Creature {
     this.t += dt;
     this.stateTime += dt;
     let speed = 0;
+    if (this.busy) move = move.clone().set(0, 0, 0);
     if (move.lengthSq() > 1e-12) {
       speed = sprint ? Creature.SPRINT : Creature.WALK;
       const bx = this.pos.x, bz = this.pos.z;
@@ -158,7 +177,9 @@ export class Creature {
     // vertical motion and the small state machine around it
     this.jumpBuffer -= dt;
     this.motion.step(dt);
-    if (this.state === 'CROUCH') {
+    if (this.busy) {
+      if (this.stateTime > (this.state === 'GROW' ? 1.3 : 1.0)) { this.busy = false; this.setState('IDLE'); }
+    } else if (this.state === 'CROUCH') {
       if (this.stateTime >= Creature.CROUCH_TIME) this.launch();
     } else if (!this.motion.grounded) {
       if (this.state !== 'AIR') { this.setState('AIR'); if (this.jumpsUsed === 0) this.jumpsUsed = 1; }
@@ -174,6 +195,17 @@ export class Creature {
   animate(dt) {
     const walking = this.state === 'WALK';
     const air = this.state === 'AIR';
+    // growth: ease toward the target size (exponential smoothing = a lerp every frame)
+    const k = 1 - Math.exp(-5 * dt);
+    this.legGrow += (this.growTarget.legs - this.legGrow) * k;
+    this.wingGrow += (this.growTarget.wings - this.wingGrow) * k;
+    this.winglets.group.scale.setScalar(this.wingGrow);
+    this.winglets.group.visible = this.wingGrow > 0.01;
+    this.flap -= dt;
+    for (const [i, w] of this.winglets.wings.entries()) {
+      const s = i ? 1 : -1;
+      w.rotation.z = s * (this.flap > 0 ? Math.sin(this.flap * 40) * 0.6 : air ? 0.25 : Math.sin(this.t * 3) * 0.08);
+    }
     const g = this.legGrow;
     this.legs.group.visible = g > 0.001;
     this.legs.group.scale.setScalar(g);

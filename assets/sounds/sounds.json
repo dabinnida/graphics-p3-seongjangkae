@@ -7,5 +7,13 @@
   "wall":       { "files": ["wall_0.wav", "wall_1.wav"], "gain": 0.6 },
   "bark":       { "files": ["bark_0.wav", "bark_1.wav"], "gain": 0.45 },
   "select":     { "files": ["select_0.wav"], "gain": 0.5, "ui": true },
-  "move":       { "files": ["move_0.wav"], "gain": 0.35, "ui": true }
+  "move":       { "files": ["move_0.wav"], "gain": 0.35, "ui": true },
+  "jump":       { "files": ["library/kenney-digital-audio/phaseJump1.ogg"], "gain": 0.22 },
+  "jump2":      { "files": ["library/kenney-digital-audio/phaseJump3.ogg"], "gain": 0.22 },
+  "land":       { "files": ["library/kenney-interface-sounds/drop_002.ogg"], "gain": 0.35 },
+  "nope":       { "files": ["library/kenney-interface-sounds/error_004.ogg"], "gain": 0.3, "ui": true },
+  "goal":       { "files": ["library/kenney-interface-sounds/confirmation_002.ogg"], "gain": 0.45, "ui": true },
+  "levelup":    { "files": ["library/kenney-music-jingles/pizzicato/jingles_PIZZI00.ogg"], "gain": 0.45, "ui": true },
+  "collect":    { "files": ["library/kenney-interface-sounds/pluck_001.ogg", "library/kenney-interface-sounds/pluck_002.ogg"], "gain": 0.5 },
+  "eat":        { "files": ["library/kenney-interface-sounds/maximize_006.ogg"], "gain": 0.45, "ui": true }
 }

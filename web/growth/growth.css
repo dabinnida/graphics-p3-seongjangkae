@@ -1,0 +1,48 @@
+/* My Little Growth panels. Pastel, rounded, readable over the 3D scene. */
+#mlg { position: fixed; inset: 0; pointer-events: none; font-family: system-ui, 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif; color: #3a2f3f; }
+#mlg button, #mlg input, .mlg-card { pointer-events: auto; }
+.mlg-card { background: rgba(255, 251, 253, 0.92); border-radius: 16px; box-shadow: 0 6px 20px rgba(80, 40, 70, 0.18); padding: 12px 14px; }
+
+/* the pack's help box moves to the bottom-left corner */
+#hud { top: auto !important; bottom: 10px; font-size: 12px !important; opacity: 0.85; }
+
+#mlg-status { position: absolute; left: 12px; top: 12px; width: 230px; }
+.mlg-name { font-size: 17px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.mlg-lv { background: #ff8fb1; color: #fff; border-radius: 10px; padding: 1px 8px; font-size: 13px; }
+.mlg-sub { font-size: 12px; color: #7a6b80; margin: 4px 0; }
+.mlg-bar { height: 8px; border-radius: 4px; background: #f1e3ea; overflow: hidden; }
+.mlg-fill { height: 100%; background: linear-gradient(90deg, #ffb3c9, #ff7fa8); transition: width 0.6s; }
+.mlg-abilities { list-style: none; margin: 8px 0 0; padding: 0; font-size: 13px; }
+.mlg-abilities li { padding: 2px 0; }
+.mlg-abilities li.locked { color: #a99bb0; }
+.mlg-abilities small { color: #b8a9bf; }
+.mlg-icon { display: inline-block; width: 16px; text-align: center; }
+.mlg-abilities li.have .mlg-icon { color: #ff7fa8; }
+
+#mlg-goals { position: absolute; right: 16px; top: 272px; width: 240px; max-height: calc(100vh - 380px); overflow: auto; font-size: 13px; }
+#mlg-goals.collapsed .mlg-body { display: none; }
+.mlg-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+.mlg-add { display: flex; gap: 6px; }
+.mlg-add input { flex: 1; min-width: 0; border: 1px solid #e8d6df; border-radius: 10px; padding: 6px 8px; font-size: 13px; }
+.mlg-ideas { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0; }
+.mlg-chip { border: 1px dashed #e0bfd0; background: #fff; border-radius: 12px; padding: 2px 8px; font-size: 11.5px; color: #8a6d7f; cursor: pointer; }
+.mlg-list { list-style: none; padding: 0; margin: 4px 0; }
+.mlg-list li { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid #f3e7ee; }
+.mlg-list li span { flex: 1; }
+.mlg-list.done li { color: #8f8496; }
+.mlg-empty { color: #9a8ca1; font-size: 12px; }
+.mlg-primary { background: #ff8fb1; color: #fff; border: 0; border-radius: 10px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+.mlg-done { background: #8fd3a8; color: #fff; border: 0; border-radius: 10px; padding: 4px 10px; font-weight: 600; cursor: pointer; }
+.mlg-x { background: none; border: 0; color: #c2b3c8; cursor: pointer; font-size: 16px; }
+.mlg-ghost { background: none; border: 0; color: #a58aa0; cursor: pointer; font-size: 12px; }
+
+#mlg-toasts { position: absolute; left: 50%; top: 18px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; }
+.mlg-toast { background: rgba(58, 47, 63, 0.88); color: #fff; padding: 8px 16px; border-radius: 18px; font-size: 14px; transition: opacity 0.5s, transform 0.5s; }
+.mlg-toast.big { background: #ff7fa8; font-size: 16px; font-weight: 700; }
+.mlg-toast.out { opacity: 0; transform: translateY(-8px); }
+
+#mlg-modal { position: absolute; inset: 0; background: rgba(60, 40, 60, 0.35); display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+.mlg-dialog { width: 300px; text-align: center; }
+.mlg-dialog h2 { margin: 4px 0 8px; font-size: 18px; }
+.mlg-dialog p { font-size: 13px; color: #6f6175; }
+.mlg-dialog input { width: 80%; border: 1px solid #e8d6df; border-radius: 10px; padding: 8px; font-size: 15px; text-align: center; margin: 6px 0 12px; }

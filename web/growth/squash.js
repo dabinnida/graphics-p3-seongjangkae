@@ -62,6 +62,7 @@ export function squashTarget(state, { vy = 0, impact = 0, t = 0, stateTime = 0 }
     case 'LAND': return Math.max(0.62, 1 - 0.045 * impact);       // harder landing, flatter
     case 'WALK': return 1 + 0.035 * Math.sin(t * 14);
     case 'EAT': return 1 + 0.08 * Math.sin(stateTime * 22);       // chewing
+    case 'GROW': return 1 + 0.12 * Math.sin(stateTime * 9);        // stretching while growing
     default: return 1 + 0.03 * Math.sin(t * 2.5);                // IDLE: breathing
   }
 }
