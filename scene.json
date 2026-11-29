@@ -26,16 +26,16 @@
   "intensity": 2.0
  },
  "camera": {
-  "yaw": 0
+  "yaw": 55
  },
  "player": {
   "model": "mini-characters/character-female-b.glb",
   "pos": [
-   0,
+   -1,
    0,
    6
   ],
-  "rotY": 0
+  "rotY": -90
  },
  "dog": {
   "model": "cube-pets/animal-dog.glb",

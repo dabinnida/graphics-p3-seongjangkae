@@ -14,8 +14,8 @@
 //       └ sockets: ears, headTop, tail   one look per socket (look slots)
 import * as THREE from 'three';
 import { turnToward, headingOf } from '../actors.js';
-import { pushOut } from '../physics.js';
 import { BODY_R, BODY_FLAT, makeBody, makeLegs, makeNubs } from './parts.js';
+import { Motion } from './motion.js';
 
 const BODY_Y0 = BODY_R * BODY_FLAT;   // body centre when it sits on the ground
 
@@ -23,6 +23,9 @@ export class Creature {
   static WALK = 2.6; static SPRINT = 5.0; static TURN = 10.0;
   static RADIUS = 0.4;                // m, for collision
   static THROW_SPEED = [5.5, 3.5];    // m/s forward, up
+  static JUMP_HEIGHT = 1.3;           // m, apex of one jump (hill tops are 1.0 m)
+  static CROUCH_TIME = 0.08;          // s, anticipation before leaving the ground
+  static BUFFER = 0.12;               // s, a jump pressed just before landing still counts
 
   constructor(colliders = []) {
     this.colliders = colliders;
@@ -51,6 +54,15 @@ export class Creature {
       this.body.add(s);
       this.sockets[name] = s;
     }
+
+    this.motion = new Motion(this.obj.position, Creature.RADIUS, colliders);
+    this.motion.onLand.push((v) => this.landed(v));
+    this.maxJumps = 2;         // 0 = cannot jump yet, 1 = jump, 2 = double jump (set by the level)
+    this.jumpsUsed = 0;
+    this.jumpBuffer = 0;
+    this.onJump = [];          // observers: f(creature, nth jump)
+    this.onLand = [];          // observers: f(creature, impact speed)
+    this.onJumpLocked = [];    // observers: f(creature), Space pressed before jumping is learned
 
     this.legGrow = 0;          // 0..1, animated when the legs appear
     this.state = 'IDLE';
@@ -82,6 +94,36 @@ export class Creature {
     for (const f of this.onThrow) f(this);
   }
 
+  // Space pressed
+  jumpPressed() {
+    if (this.busy) return;
+    if (this.maxJumps === 0) {
+      this.wiggle = 0.35;
+      for (const f of this.onJumpLocked) f(this);
+      return;
+    }
+    if (this.motion.canJumpFromGround() && this.state !== 'CROUCH') {
+      this.setState('CROUCH');                 // squash down first, launch in update()
+    } else if (!this.motion.grounded && this.jumpsUsed < this.maxJumps && this.jumpsUsed > 0) {
+      this.launch();                           // double jump: no crouch in mid-air
+    } else {
+      this.jumpBuffer = Creature.BUFFER;
+    }
+  }
+  launch() {
+    this.jumpsUsed++;
+    this.motion.launch(Creature.JUMP_HEIGHT);
+    this.setState('AIR');
+    for (const f of this.onJump) f(this, this.jumpsUsed);
+  }
+  landed(impact) {
+    this.jumpsUsed = 0;
+    this.landImpact = impact;
+    this.setState('LAND');
+    for (const f of this.onLand) f(this, impact);
+    if (this.jumpBuffer > 0 && this.maxJumps > 0) { this.jumpBuffer = 0; this.setState('CROUCH'); }
+  }
+
   update(dt, move, sprint) {
     this.t += dt;
     this.stateTime += dt;
@@ -90,7 +132,7 @@ export class Creature {
       speed = sprint ? Creature.SPRINT : Creature.WALK;
       const bx = this.pos.x, bz = this.pos.z;
       this.pos.addScaledVector(move, speed * dt);
-      pushOut(this.pos, Creature.RADIUS, this.colliders);
+      this.motion.pushWalls();
       const moved = Math.hypot(this.pos.x - bx, this.pos.z - bz);
       this.stride += moved;
       this.walkPhase += moved * (this.legGrow > 0.5 ? 5.5 : 7.5);
@@ -105,13 +147,26 @@ export class Creature {
       this.obj.rotation.y = turnToward(this.obj.rotation.y, headingOf(d), Creature.TURN * 0.5, dt);
     }
     this.speed = speed;
-    this.setState(speed > 0 ? 'WALK' : 'IDLE');
+
+    // vertical motion and the small state machine around it
+    this.jumpBuffer -= dt;
+    this.motion.step(dt);
+    if (this.state === 'CROUCH') {
+      if (this.stateTime >= Creature.CROUCH_TIME) this.launch();
+    } else if (!this.motion.grounded) {
+      if (this.state !== 'AIR') { this.setState('AIR'); if (this.jumpsUsed === 0) this.jumpsUsed = 1; }
+    } else if (this.state === 'LAND' && this.stateTime < 0.12) {
+      // keep the landing squash for a moment
+    } else {
+      this.setState(speed > 0 ? 'WALK' : 'IDLE');
+    }
     this.animate(dt);
   }
 
   // procedural animation: walk bob and wobble, leg swing, blinking
   animate(dt) {
     const walking = this.state === 'WALK';
+    const air = this.state === 'AIR';
     const g = this.legGrow;
     this.legs.group.visible = g > 0.001;
     this.legs.group.scale.setScalar(g);
@@ -123,7 +178,7 @@ export class Creature {
     this.body.rotation.z = walking ? Math.sin(this.walkPhase) * (g > 0.5 ? 0.06 : 0.12) : 0;
     this.body.rotation.x = walking ? 0.08 * Math.min(1, this.speed / Creature.WALK) : 0;
     for (const [i, hip] of this.legs.hips.entries()) {
-      hip.rotation.x = walking ? Math.sin(this.walkPhase + i * Math.PI) * 0.7 : 0;
+      hip.rotation.x = walking ? Math.sin(this.walkPhase + i * Math.PI) * 0.7 : air ? (i ? 0.5 : -0.3) : 0;
     }
 
     // blink: squeeze the eyes shut for 0.12 s every few seconds
@@ -132,6 +187,11 @@ export class Creature {
     for (const e of this.bodyParts.eyes) e.scale.y = shut ? 0.12 : 1;
     if (this.blink < 0) this.blink = 2.5 + 2 * Math.random();
 
+    // "not yet" wiggle when Space is pressed before the jump is learned
+    if (this.wiggle > 0) {
+      this.wiggle -= dt;
+      this.body.rotation.z += Math.sin(this.wiggle * 40) * 0.12;
+    }
     // happy wiggle when the dog says hello
     if (this.happy > 0) {
       this.happy -= dt;

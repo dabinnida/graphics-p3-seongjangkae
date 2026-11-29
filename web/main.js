@@ -10,6 +10,7 @@ import { Ball, makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
 import { Minimap, RANGE, SIZE } from './minimap.js';
 import { Sound } from './sound.js';
 import { Creature } from './growth/creature.js';   // My Little Growth: the player is a growing creature
+import { loadPlayground, buildPlatforms } from './growth/playground.js';
 
 const MODELS = '../assets/models/';
 const params = new URLSearchParams(location.search);   // test options: cam, demo, t
@@ -93,6 +94,11 @@ const props = await Promise.all(data.props.map(place));
 // world-space AABBs (rest pose): picking, and ground-plane colliders (see physics.js)
 for (const p of props) { p.obj.updateMatrixWorld(true); p.box = new THREE.Box3().setFromObject(p.obj); }
 const colliders = props.map((p) => makeCollider(p.obj.name, p.box, p.obj.position)).filter(Boolean);
+
+// playground platforms join the pack's colliders: walls for the dog and the ball,
+// floors of different heights for the creature (growth/motion.js)
+const playground = await loadPlayground();
+colliders.push(...buildPlatforms(playground, scene).colliders);
 
 // the pack's human Player is replaced by the creature (same interface: pos, obj, update, throw, wave)
 const player = new Creature(colliders);
@@ -221,7 +227,9 @@ function updateCamera(dt) {
 // ------------------------------------------------------------ input
 const keys = new Set();
 addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea, button')) return;   // typing in a panel is not playing
   keys.add(e.code);
+  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) player.jumpPressed(); }
   if (e.code === 'KeyB') colliderView.visible = !colliderView.visible;
   if (e.code === 'KeyF' && !e.repeat) player.throw(ball, camForward());
   if (e.code === 'KeyE' && !e.repeat) player.wave();
@@ -335,6 +343,7 @@ const hudFps = document.getElementById('fps');
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
 updateCamera(0);
+window.__game = { player, dog, ball, colliders, keys, camera, step };   // for debugging in the browser console
 
 if (params.get('t')) {
   // test mode: simulate a fixed number of 1/60 s steps, then keep showing that frame
