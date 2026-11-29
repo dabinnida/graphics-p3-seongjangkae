@@ -107,6 +107,26 @@ export class Store {
     this.emit('collected', { pickupId, food });
   }
 
+  // eat one food from the inventory: its look is unlocked for good and put on
+  feed(food) {
+    const f = FOODS[food];
+    if (!f || !(this.state.inventory[food] > 0)) return false;
+    this.state.inventory[food]--;
+    if (!this.state.unlockedLooks.includes(f.look)) this.state.unlockedLooks.push(f.look);
+    const replaced = this.state.equipped[f.slot];
+    this.state.equipped[f.slot] = f.look;
+    this.emit('fed', { food, look: f.look, slot: f.slot, replaced: replaced !== f.look ? replaced : null });
+    return true;
+  }
+
+  // looks once eaten can be worn or taken off freely (taste can change)
+  toggleLook(look) {
+    if (!this.state.unlockedLooks.includes(look)) return;
+    const slot = LOOK_SLOT[look];
+    this.state.equipped[slot] = this.state.equipped[slot] === look ? null : look;
+    this.emit('looksChanged', { look, slot });
+  }
+
   // test and debug only (?debug): an achievement without a goal
   debugAchieve() {
     const g = this.addGoal('(테스트) 성취 +1');

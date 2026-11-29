@@ -95,3 +95,57 @@ export function makeWinglets() {
   }
   return { group, wings };
 }
+
+// ------------------------------------------------------------ looks (from taste food)
+// Each look is built around its socket's origin. Ears and headTop sockets sit on
+// the body, so a look follows every move, turn and squash of the body.
+function star2D(rOut, rIn) {
+  const s = new THREE.Shape();
+  for (let i = 0; i <= 10; i++) {
+    const r = i % 2 ? rIn : rOut, a = (i / 10) * Math.PI * 2 + Math.PI / 2;
+    if (i === 0) s.moveTo(Math.cos(a) * r, Math.sin(a) * r); else s.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  return s;
+}
+
+export function makeLook(look) {
+  const g = new THREE.Group();
+  g.name = look;
+  if (look === 'leafEars') {
+    const m = toy('#62c24c', { roughness: 0.6 });
+    const vein = toy('#3f8f35');
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Group();
+      ear.position.set(sx * 0.22, 0.12, 0);
+      ear.rotation.z = -sx * 0.55;
+      ear.add(mesh(new THREE.SphereGeometry(1, 20, 12), m, { pos: [0, 0.16, 0], scale: [0.1, 0.2, 0.03] }));
+      ear.add(mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3), vein, { pos: [0, 0.16, 0.022] }));
+      g.add(ear);
+    }
+  } else if (look === 'mushroomCap') {
+    const cap = toy('#e8574f', { roughness: 0.5 });
+    g.add(mesh(new THREE.SphereGeometry(0.25, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), cap, { pos: [0, 0.0, 0], scale: [1, 0.72, 1], rot: [0, 0, 0.15] }));
+    const dot = toy('#fff6ec');
+    for (const [x, y, z] of [[0.1, 0.15, 0.12], [-0.13, 0.13, 0.06], [0.02, 0.18, -0.1], [0.15, 0.08, -0.08], [-0.05, 0.1, 0.19]]) {
+      g.add(mesh(new THREE.SphereGeometry(0.028, 10, 8), dot, { pos: [x, y, z] }));
+    }
+  } else if (look === 'crystalHorn') {
+    const m = new THREE.MeshStandardMaterial({ color: '#8fe3ff', roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.9, emissive: '#3fb8ff', emissiveIntensity: 0.4 });
+    g.add(mesh(new THREE.OctahedronGeometry(0.1), m, { pos: [0, 0.22, 0.04], scale: [0.75, 2.2, 0.75] }));
+    g.add(mesh(new THREE.OctahedronGeometry(0.06), m, { pos: [0.11, 0.13, 0.02], scale: [0.7, 1.8, 0.7], rot: [0, 0, -0.5] }));
+    g.add(mesh(new THREE.OctahedronGeometry(0.06), m, { pos: [-0.11, 0.13, 0.02], scale: [0.7, 1.8, 0.7], rot: [0, 0, 0.5] }));
+  } else if (look === 'starGlow') {
+    // skin look: little stars on the back; the body's own glow is set by the creature
+    const geo = new THREE.ExtrudeGeometry(star2D(0.05, 0.022), { depth: 0.01, bevelEnabled: false });
+    geo.center();
+    const m = toy('#ffe066', { emissive: '#ffb300', emissiveIntensity: 0.8 });
+    for (const [th, ph] of [[2.6, 0.9], [3.3, 1.2], [3.7, 0.7], [2.2, 1.4], [4.0, 1.3], [3.0, 0.45]]) {
+      // a point on the body ellipsoid (spherical coordinates), facing outwards
+      const n = new THREE.Vector3(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th));
+      const s = mesh(geo, m, { pos: [n.x * BODY_R * 1.01, n.y * BODY_R * BODY_FLAT * 1.01, n.z * BODY_R * 1.01] });
+      s.lookAt(s.position.clone().multiplyScalar(2));
+      g.add(s);
+    }
+  }
+  return g;
+}

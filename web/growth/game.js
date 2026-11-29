@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Store } from './store.js';
 import { GrowthUI, josa } from './ui.js';
 import { FoodField } from './foods.js';
-import { FOODS } from './store.js';
+import { FOODS, LOOK_NAME } from './store.js';
 import { Sparkles } from './effects.js';
 
 export function setupGrowth({ scene, player, sound, params, playground }) {
@@ -21,8 +21,25 @@ export function setupGrowth({ scene, player, sound, params, playground }) {
     ui.toast(`${josa(FOODS[it.food].name, '을', '를')} 주웠어요. 보관함에서 골라 먹일 수 있어요`);
   });
 
-  // the creature starts with the abilities of the current level, without the growing show
+  // the creature starts with the abilities and looks it already has, without the show
   player.setLevel(store.level, false);
+  player.scene = scene;
+  player.applyLooks(store.state.equipped);
+
+  // feeding: the UI asks, the store decides, the creature shows it
+  ui.onFeed = (food) => {
+    if (player.busy || !player.motion.grounded) { ui.toast('땅에 가만히 서 있을 때 먹을 수 있어요'); return; }
+    store.feed(food);
+  };
+  store.on('fed', ({ food, look }) => {
+    sound.play('eat');
+    player.eat(food, () => {
+      player.applyLooks(store.state.equipped, look);
+      sparkles.burst(at(0.9), { count: 16, color: '#ffd1e0' });
+      ui.toast(`${josa(LOOK_NAME[look], '이', '가')} 생겼어요!`, 'big');
+    });
+  });
+  store.on('looksChanged', () => player.applyLooks(store.state.equipped));
 
   store.on('goalDone', ({ goal }) => {
     ui.toast(`"${goal.title}" 해냈어요! 성취 +1`);

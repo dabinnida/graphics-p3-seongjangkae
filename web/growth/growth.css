@@ -57,3 +57,6 @@
 .mlg-slot small { font-size: 10.5px; color: #8a7a90; }
 .mlg-count { position: absolute; right: 4px; top: 2px; font-size: 11px; font-weight: 700; color: #ff6f9c; }
 .mlg-detail { min-width: 260px; text-align: center; font-size: 13px; }
+.mlg-detail .mlg-primary { margin-top: 6px; }
+.mlg-looks { display: flex; gap: 6px; align-items: center; padding: 6px 12px; font-size: 12px; }
+.mlg-chip.on { background: #ffe1eb; border-style: solid; color: #c24d78; }

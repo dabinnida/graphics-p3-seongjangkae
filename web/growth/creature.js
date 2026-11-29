@@ -14,11 +14,14 @@
 //       └ sockets: ears, headTop, tail   one look per socket (look slots)
 import * as THREE from 'three';
 import { turnToward, headingOf } from '../actors.js';
-import { BODY_R, BODY_FLAT, makeBody, makeLegs, makeNubs, makeWinglets } from './parts.js';
+import { BODY_R, BODY_FLAT, makeBody, makeLegs, makeNubs, makeWinglets, makeLook } from './parts.js';
+import { makeFoodModel } from './foods.js';
+import { deCasteljau, easeOutBack } from './bezier.js';
 import { Motion } from './motion.js';
 import { Squash, squashTarget } from './squash.js';
 
 const BODY_Y0 = BODY_R * BODY_FLAT;   // body centre when it sits on the ground
+const GLOW = new THREE.Color('#b8860b');
 
 export class Creature {
   static WALK = 2.6; static SPRINT = 5.0; static TURN = 10.0;
@@ -56,7 +59,7 @@ export class Creature {
     this.body.add(this.winglets.group);
 
     this.sockets = {};
-    for (const [name, pos] of Object.entries({ ears: [0, 0.18, 0], headTop: [0, 0.3, 0], tail: [0, -0.1, -0.38] })) {
+    for (const [name, pos] of Object.entries({ ears: [0, 0.18, 0], headTop: [0, 0.3, 0], tail: [0, -0.1, -0.38], skin: [0, 0, 0] })) {
       const s = new THREE.Group();
       s.position.set(...pos);
       this.body.add(s);
@@ -77,6 +80,11 @@ export class Creature {
     this.growTarget = { legs: 0, wings: 0 };
     this.busy = false;         // growing or eating: controls paused for a moment
     this.happy = 0; this.wiggle = 0; this.flap = 0;
+    this.growing = [];         // new look parts popping in: { part, t }
+    this.glow = 0; this.glowTarget = 0;
+    this.bite = null;          // food flying into the mouth while eating
+    this.puffT = 0;
+    this.scene = null;         // set by game.js, needed for the flying bite
     this.state = 'IDLE';
     this.stateTime = 0;
     this.walkPhase = 0;
@@ -113,6 +121,38 @@ export class Creature {
     if (!animate) { this.legGrow = this.growTarget.legs; this.wingGrow = this.growTarget.wings; return; }
     this.setState('GROW');
     this.busy = true;
+  }
+
+  // show the equipped looks; the one named in `grow` pops in with an animation
+  applyLooks(equipped, grow = null) {
+    for (const slot of ['ears', 'headTop', 'tail', 'skin']) {
+      const want = equipped[slot] ?? null;
+      const sock = this.sockets[slot];
+      if ((sock.children[0]?.name ?? null) === want) continue;
+      sock.clear();                                  // one look per slot: the old one goes
+      if (!want) continue;
+      const part = makeLook(want);
+      part.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      sock.add(part);
+      if (want === grow) { part.scale.setScalar(0.001); this.growing.push({ part, t: 0 }); }
+    }
+    this.glowTarget = equipped.skin === 'starGlow' ? 1 : 0;
+    if (!grow) this.glow = this.glowTarget;
+  }
+
+  // feed: the food flies into the mouth along a Bezier curve, then onDone() runs
+  eat(foodType, onDone) {
+    if (this.busy || !this.motion.grounded) return false;
+    this.busy = true;
+    this.setState('EAT');
+    const model = makeFoodModel(foodType);
+    const fwd = new THREE.Vector3(Math.sin(this.obj.rotation.y), 0, Math.cos(this.obj.rotation.y));
+    const p0 = this.pos.clone().addScaledVector(fwd, 1.1).add(new THREE.Vector3(0, 1.3, 0));   // appears in front, up high
+    const p1 = this.pos.clone().addScaledVector(fwd, 0.6).add(new THREE.Vector3(0, 2.0, 0));   // control point: arc over
+    model.position.copy(p0);
+    this.scene.add(model);
+    this.bite = { model, t: 0, p0, p1, onDone };
+    return true;
   }
 
   // Space pressed
@@ -178,7 +218,7 @@ export class Creature {
     this.jumpBuffer -= dt;
     this.motion.step(dt);
     if (this.busy) {
-      if (this.stateTime > (this.state === 'GROW' ? 1.3 : 1.0)) { this.busy = false; this.setState('IDLE'); }
+      if (this.stateTime > (this.state === 'GROW' ? 1.3 : 1.6)) { this.busy = false; this.setState('IDLE'); }
     } else if (this.state === 'CROUCH') {
       if (this.stateTime >= Creature.CROUCH_TIME) this.launch();
     } else if (!this.motion.grounded) {
@@ -225,6 +265,32 @@ export class Creature {
     const shut = this.blink < 0.12;
     for (const e of this.bodyParts.eyes) e.scale.y = shut ? 0.12 : 1;
     if (this.blink < 0) this.blink = 2.5 + 2 * Math.random();
+
+    // eating: the bite follows a quadratic Bezier P0 -> P1 -> mouth. The mouth is read
+    // again every frame, so the curve's end point moves with the chewing body.
+    if (this.bite) {
+      const b = this.bite;
+      b.t = Math.min(1, b.t + dt / 0.7);
+      const mouth = this.bodyParts.mouth.getWorldPosition(new THREE.Vector3());
+      b.model.position.copy(deCasteljau([b.p0, b.p1, mouth], b.t));
+      b.model.scale.setScalar(1 - 0.6 * b.t);
+      b.model.rotation.y += dt * 8;
+      if (b.t >= 1) {
+        this.scene.remove(b.model);
+        this.bite = null;
+        this.puffT = 0.35;                         // gulp
+        b.onDone?.();
+      }
+    }
+    this.puffT -= dt;
+    this.squash.puff = this.puffT > 0 ? 1 + 0.14 * Math.sin(Math.PI * this.puffT / 0.35) : 1;
+
+    // new look parts pop in with a little overshoot
+    for (const gp of this.growing) { gp.t = Math.min(1, gp.t + dt / 0.6); gp.part.scale.setScalar(Math.max(0.001, easeOutBack(gp.t))); }
+    this.growing = this.growing.filter((gp) => gp.t < 1);
+    // skin glow: the emissive colour is a linear interpolation from black to warm gold
+    this.glow += (this.glowTarget - this.glow) * (1 - Math.exp(-3 * dt));
+    this.bodyParts.material.emissive.setRGB(0, 0, 0).lerp(GLOW, this.glow);
 
     // squash & stretch target from the state, then the spring
     this.squash.target = squashTarget(this.state, { vy: this.motion.vy, impact: this.landImpact ?? 0, t: this.t, stateTime: this.stateTime });

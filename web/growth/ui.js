@@ -31,6 +31,7 @@ export class GrowthUI {
     this.toasts = el('div', { id: 'mlg-toasts' });
     this.inventory = el('div', { id: 'mlg-inventory' });
     this.selected = null;          // food chosen in the inventory
+    this.onFeed = null;            // set by game.js: f(foodId)
     this.root.append(this.status, this.goals, this.toasts, this.inventory);
 
     store.on('change', () => this.render());
@@ -79,7 +80,14 @@ export class GrowthUI {
     });
     const detail = this.selected && (inv[this.selected] ?? 0) > 0 ? this.foodDetail(this.selected) : null;
     if (!detail) this.selected = null;
-    this.inventory.replaceChildren(detail ?? '', el('div', { class: 'mlg-card mlg-bag' }, el('b', {}, '보관함'), ...slots));
+    const s = this.store.state;
+    const looks = s.unlockedLooks.map((look) => {
+      const on = Object.values(s.equipped).includes(look);
+      return el('button', { class: `mlg-chip${on ? ' on' : ''}`, title: on ? '눌러서 벗기' : '눌러서 입기', onclick: () => this.store.toggleLook(look) }, `${on ? '✓ ' : ''}${this.lookName(look)}`);
+    });
+    this.inventory.replaceChildren(detail ?? '',
+      looks.length ? el('div', { class: 'mlg-card mlg-looks' }, el('b', {}, '내 외형'), ...looks) : '',
+      el('div', { class: 'mlg-card mlg-bag' }, el('b', {}, '보관함'), ...slots));
   }
 
   foodDetail(id) {
@@ -88,7 +96,8 @@ export class GrowthUI {
     const swap = cur && cur !== f.look ? ` (지금 ${josa(this.lookName(cur), '과', '와')} 바뀌어요)` : '';
     return el('div', { class: 'mlg-card mlg-detail' },
       el('div', {}, el('b', {}, `${FOOD_ICON[id]} ${f.name}`)),
-      el('div', { class: 'mlg-sub' }, `먹으면: ${f.where}에 ${f.lookName}${swap}`));
+      el('div', { class: 'mlg-sub' }, `먹으면: ${f.where}에 ${f.lookName}${swap}`),
+      el('button', { class: 'mlg-primary', onclick: () => this.onFeed?.(id) }, `${josa(f.name, '을', '를')} 먹이기`));
   }
 
   lookName(look) {
