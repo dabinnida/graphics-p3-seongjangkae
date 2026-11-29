@@ -5,14 +5,16 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { Animator, Dog, Player } from './actors.js';
+import { Animator, Dog } from './actors.js';
 import { Ball, makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
 import { Minimap, RANGE, SIZE } from './minimap.js';
 import { Sound } from './sound.js';
+import { Creature } from './growth/creature.js';   // My Little Growth: the player is a growing creature
 
 const MODELS = '../assets/models/';
 const params = new URLSearchParams(location.search);   // test options: cam, demo, t
 const CLICK_PIXELS = 5;   // a press that moves less than this is a click, not a camera drag
+const EYE_HEIGHT = 0.9;   // camera looks at this height above the creature's feet (was 1.4 for the human)
 
 // ------------------------------------------------------------ renderer and scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -92,8 +94,12 @@ const props = await Promise.all(data.props.map(place));
 for (const p of props) { p.obj.updateMatrixWorld(true); p.box = new THREE.Box3().setFromObject(p.obj); }
 const colliders = props.map((p) => makeCollider(p.obj.name, p.box, p.obj.position)).filter(Boolean);
 
-const p = await place(data.player);
-const player = new Player(p.obj, new Animator(p.obj, p.clips), colliders);
+// the pack's human Player is replaced by the creature (same interface: pos, obj, update, throw, wave)
+const player = new Creature(colliders);
+player.pos.set(...(data.player.pos ?? [0, 0, 0]));
+player.obj.rotation.y = THREE.MathUtils.degToRad(data.player.rotY ?? 0);
+player.obj.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+scene.add(player.obj);
 const d = await place(data.dog);
 const dog = new Dog(d.obj, new Animator(d.obj, d.clips), data.dog.home ?? data.dog.pos,
   data.dog.wanderRadius ?? 4, colliders);
@@ -193,14 +199,14 @@ function click(mx, my) {
 
 // ------------------------------------------------------------ follow camera
 const cam = { yaw: THREE.MathUtils.degToRad(data.camera?.yaw ?? 0), pitch: 0.35, dist: 9,
-              target: player.pos.clone().add(new THREE.Vector3(0, 1.4, 0)) };
+              target: player.pos.clone().add(new THREE.Vector3(0, EYE_HEIGHT, 0)) };
 if (params.get('cam')) {
   const [y, pt, r] = params.get('cam').split(',').map(Number);
   Object.assign(cam, { yaw: THREE.MathUtils.degToRad(y), pitch: pt, dist: r });
 }
 const camForward = () => new THREE.Vector3(-Math.sin(cam.yaw), 0, -Math.cos(cam.yaw));
 function updateCamera(dt) {
-  const goal = player.pos.clone().add(new THREE.Vector3(0, 1.4, 0));
+  const goal = player.pos.clone().add(new THREE.Vector3(0, EYE_HEIGHT, 0));
   cam.target.lerp(goal, 1 - Math.exp(-10 * dt));
   const cp = Math.cos(cam.pitch);
   camera.position.set(Math.sin(cam.yaw) * cp, Math.sin(cam.pitch), Math.cos(cam.yaw) * cp)
@@ -306,7 +312,7 @@ function step(dt) {
   player.update(dt, moveInput(), sprint);
   if (walkTarget) {                                     // blocked by a wall for a while: give up
     const moved = Math.hypot(player.pos.x - before.x, player.pos.z - before.z);
-    stuck = moved < 0.3 * Player.WALK * dt ? stuck + dt : 0;
+    stuck = moved < 0.3 * Creature.WALK * dt ? stuck + dt : 0;
     if (stuck > 0.6) walkTarget = null;
   }
   dog.update(dt, player.pos);
@@ -315,7 +321,7 @@ function step(dt) {
   if (walkTarget) marker.position.copy(walkTarget).setY(0.02);
   updateCamera(dt);
   // third-person games put the ears on the character and turn them with the camera
-  sound.setListener(up(player.pos, 1.4), camera.quaternion);
+  sound.setListener(up(player.pos, EYE_HEIGHT), camera.quaternion);
   minimap.update({ player, dog, ball, walkTarget, mainCamera: camera, camYaw: cam.yaw });
 }
 
