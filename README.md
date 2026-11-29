@@ -110,4 +110,6 @@ web/
 
 기획 정리와 코드 작성에 Claude(Anthropic)를 사용했습니다. 커밋 메시지의 `Co-Authored-By` 줄로 표시되어 있습니다. 상세 내역은 보고서에 적습니다.
 
+기획서(문제 정의, 페르소나, MoSCoW, 성공 기준, 설계, 개발 계획)는 [`docs/PLAN.md`](docs/PLAN.md)에 있습니다.
+
 Starter Pack의 원래 README는 [`docs/STARTER_PACK_README.md`](docs/STARTER_PACK_README.md)에 있습니다.
