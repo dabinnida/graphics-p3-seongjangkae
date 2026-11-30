@@ -87,3 +87,19 @@
 .mlg-mem-row span { width: 48px; color: #6f6175; font-size: 12px; }
 .mlg-mem-row i { height: 8px; border-radius: 4px; display: block; }
 #mlg-memory button { margin-top: 8px; width: 100%; }
+
+/* home = lobby: the creature on the left half, one tabbed panel on the right half */
+#mlg-lobby { position: absolute; right: 24px; top: 24px; bottom: 24px; width: min(46vw, 520px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.mlg-tabs { display: flex; border-bottom: 1px solid #f0dde6; }
+.mlg-tabs button { flex: 1; background: none; border: 0; padding: 14px 6px; font-size: 14px; color: #9a8ca1; cursor: pointer; border-bottom: 3px solid transparent; }
+.mlg-tabs button.on { color: #3a2f3f; font-weight: 700; border-bottom-color: #ff8fb1; }
+.mlg-pane { flex: 1; overflow: auto; padding: 16px 18px; }
+#mlg-lobby .mlg-pane > * { position: static !important; transform: none !important; width: auto !important; max-height: none !important; box-shadow: none; background: transparent; padding: 0; }
+#mlg-lobby #mlg-inventory { flex-direction: column; align-items: stretch; }
+#mlg-lobby #mlg-inventory .mlg-card { box-shadow: none; background: #fbf3f7; }
+#mlg-lobby .mlg-bag { flex-wrap: wrap; }
+#mlg-lobby-title { position: absolute; left: 24px; top: 22px; font-size: 22px; display: flex; gap: 10px; align-items: center; }
+#mlg-lobby-title .mlg-lv { font-size: 14px; }
+body.lobby #mlg-travel { right: auto; left: 24px; bottom: 24px; align-items: flex-start; }
+body.lobby #mlg-travel button { font-size: 17px; padding: 12px 22px; }
+body.lobby #mlg-toasts { left: 28%; }

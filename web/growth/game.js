@@ -10,6 +10,7 @@ import { LevelUpShow } from './levelup.js';
 import { PebbleForge, makePebbleMesh, pebbleRadius } from './pebble.js';
 import { Pond } from './pond.js';
 import { Hatch } from './hatch.js';
+import { Lobby } from './lobby.js';
 import { EMOTIONS } from './store.js';
 import { PebblePanel } from './pebbleui.js';
 
@@ -45,6 +46,8 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     travel.onArrive.push(draw);
     draw();
   }
+
+  let lobby = null;
 
   // mood pebble: the panel asks, the store records, the forge shows it being made
   const pebblePanel = new PebblePanel(ui.root, store);
@@ -151,13 +154,22 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   // which panels each area shows: home is for recording the day, the map and the pond
   // are for moving around, so they keep the screen clear
   if (travel) {
+    // home = lobby: the panels go into the tabs of one panel on the right half
+    lobby = new Lobby(ui.root, store, [
+      { label: '퀘스트', el: ui.goals }, { label: '취향 먹이', el: ui.inventory },
+      { label: '기분 조약돌', el: pebblePanel.el }, { label: '모션', el: ui.status },
+    ]);
     const PANELS = {
-      home: [ui.status, ui.goals, pebblePanel.el, ui.inventory],
+      home: [lobby.el, lobby.title],
       map: [ui.status, ui.inventory, document.getElementById('hud')],
       pond: [ui.status],
     };
-    const all = [...new Set(Object.values(PANELS).flat())];
-    const show = (area) => { for (const p of all) if (p) p.style.display = PANELS[area]?.includes(p) ? '' : 'none'; };
+    const all = [...new Set([...Object.values(PANELS).flat(), ui.goals, pebblePanel.el])];
+    const show = (area) => {
+      if (area === 'home') lobby.enter(); else lobby.leave();
+      for (const p of all) if (p) p.style.display = PANELS[area]?.includes(p) || (area === 'home' && lobby.el.contains(p)) ? '' : 'none';
+      if (area === 'home') lobby.select(lobby.current);
+    };
     travel.onDepart.push(() => show(null));
     travel.onArrive.push(show);
     show(travel.where);
@@ -236,7 +248,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   return {
-    store, ui, sparkles, foods, show, forge, pond, hatch, pick,
+    store, ui, sparkles, foods, show, forge, pond, hatch, pick, get lobby() { return lobby; },
     update(dt) { hatch.update(dt); show.update(dt); forge.update(dt); carryUpdate(dt); pond?.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }

@@ -220,11 +220,20 @@ function updateCamera(dt) {
 // at home only the creature and its floor show, on a plain background, like the
 // screen before a game starts; leaving home brings the world in behind a white flash
 const lobbyBg = new THREE.Color('#f7e6ee');
+// split screen: shift the rendered view so the creature sits in the middle of the left half
+let lobbyView = false;
+function applyViewOffset() {
+  if (lobbyView) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.24, 0, innerWidth, innerHeight);
+  else camera.clearViewOffset();
+}
+addEventListener('resize', applyViewOffset);
 const fadeEl = document.createElement('div');
 fadeEl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .22s;z-index:4';
 document.body.append(fadeEl);
 function setLobby(on) {
   world.visible = !on;
+  lobbyView = on;
+  applyViewOffset();
   scene.background = on ? lobbyBg : sky;
   scene.fog = on ? null : fog;
 }
