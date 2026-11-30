@@ -7,8 +7,10 @@ import { FoodField } from './foods.js';
 import { FOODS, LOOK_NAME, loadState, saveState, clearSave } from './store.js';
 import { Sparkles } from './effects.js';
 import { LevelUpShow } from './levelup.js';
+import { PebbleForge } from './pebble.js';
+import { PebblePanel } from './pebbleui.js';
 
-export function setupGrowth({ scene, player, sound, params, playground, travel = null }) {
+export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null }) {
   // ?reset starts over (for demos); otherwise continue from the last visit
   if (params.has('reset')) clearSave();
   const store = new Store(loadState());
@@ -31,6 +33,30 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     travel.onDepart.push(() => { btn.disabled = true; sound.play('jump2'); });
     travel.onArrive.push(() => { btn.disabled = false; btn.textContent = label(); });
     ui.root.append(btn);
+  }
+
+  // mood pebble: the panel asks, the store records, the forge shows it being made
+  const pebblePanel = new PebblePanel(ui.root, store);
+  const forge = new PebbleForge(scene, sparkles);
+  pebblePanel.onMake = (choice) => {
+    if (player.busy || forge.active || travel?.active) { ui.toast('잠깐만요, 하던 동작이 끝나면 만들 수 있어요'); return; }
+    store.makePebble(choice);
+  };
+  store.on('pebbleMade', ({ pebble }) => {
+    // form it beside the creature as seen from the camera (to its right, a little closer to us)
+    const right = camera ? new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).setY(0).normalize() : new THREE.Vector3(1, 0, 0);
+    const toCam = camera ? camera.position.clone().sub(player.pos).setY(0).normalize() : new THREE.Vector3(0, 0, 1);
+    const at = player.pos.clone().addScaledVector(right, 1.0).addScaledVector(toCam, 0.5).add(new THREE.Vector3(0, 1.0, 0));
+    player.lookAt = at.clone();
+    forge.play(pebble, at, player.pos.y);
+    sound.play('collect');
+  });
+  forge.onDone.push(() => { sound.play('land'); ui.toast('오늘의 조약돌이 생겼어요', 'big'); });
+  if (travel) {
+    const showHome = () => { pebblePanel.visible = travel.where === 'home'; };
+    travel.onDepart.push(() => { pebblePanel.visible = false; });
+    travel.onArrive.push(showHome);
+    showHome();
   }
 
   // taste food in the world: touching it puts it in the inventory (eating is a separate choice)
@@ -98,7 +124,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   return {
-    store, ui, sparkles, foods, show,
-    update(dt) { show.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
+    store, ui, sparkles, foods, show, forge,
+    update(dt) { show.update(dt); forge.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }

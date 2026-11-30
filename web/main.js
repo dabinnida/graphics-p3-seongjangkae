@@ -121,7 +121,7 @@ player.onStep.push((pl) => sound.play('step_' + surface(pl.pos), pl.pos.clone())
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.resume());
 
 // My Little Growth: goals, levels and abilities (growth/game.js)
-const growth = setupGrowth({ scene, player, sound, params, playground, travel });
+const growth = setupGrowth({ scene, player, sound, params, playground, travel, camera });
 
 // collider outlines for the B key
 const colliderView = new THREE.Group();
@@ -286,6 +286,9 @@ travel.onDepart.push((name) => {
 // level-up show: the camera comes closer and looks up a little, then goes back
 growth.show.onStart.push(() => { walkTarget = null; camGoal = [cam.yaw, 0.22, 5.5]; });
 growth.show.onEnd.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
+// the same for a pebble being made
+growth.forge.onStart.push(() => { walkTarget = null; camGoal = [cam.yaw, 0.3, 5.5]; });
+growth.forge.onDone.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
 function easeCamera(dt) {
   if (camGoal) {
     const k = 1 - Math.exp(-2.5 * dt);

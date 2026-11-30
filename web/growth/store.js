@@ -48,6 +48,7 @@ export function freshState() {
     unlockedLooks: [],         // looks ever fed, free to wear again
     equipped: { ears: null, headTop: null, tail: null, skin: null },
     collected: {},             // pickup id -> date it was picked up (comes back the next day)
+    pebbles: [],               // mood pebbles, one a day: { date, color: [r, g, b] 0..255, size, bump, inPond }
   };
 }
 
@@ -61,6 +62,7 @@ export function loadState() {
     // merge with defaults so a save from an older build still has every field
     const s = { ...freshState(), ...saved };
     s.equipped = { ...freshState().equipped, ...saved.equipped };
+    s.pebbles ??= [];
     return s;
   } catch {
     return freshState();
@@ -145,6 +147,22 @@ export class Store {
     const slot = LOOK_SLOT[look];
     this.state.equipped[slot] = this.state.equipped[slot] === look ? null : look;
     this.emit('looksChanged', { look, slot });
+  }
+
+  // mood pebble: once a day the person picks today's colour (and size, bumpiness)
+  get pebbleToday() { return this.state.pebbles.find((p) => p.date === today()) ?? null; }
+  makePebble({ color, size = 0.5, bump = 0.5 }) {
+    if (this.pebbleToday) return null;
+    const pebble = { date: today(), color: color.map((c) => Math.round(Math.min(255, Math.max(0, c)))), size, bump, inPond: false };
+    this.state.pebbles.push(pebble);
+    this.emit('pebbleMade', { pebble });
+    return pebble;
+  }
+  pebbleToPond(date) {
+    const p = this.state.pebbles.find((x) => x.date === date);
+    if (!p || p.inPond) return;
+    p.inPond = true;
+    this.emit('pebbleInPond', { pebble: p });
   }
 
   // test and debug only (?debug): an achievement without a goal
