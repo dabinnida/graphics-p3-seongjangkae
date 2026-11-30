@@ -1,7 +1,7 @@
 // HTML panels over the 3D canvas: growth status, today's goals, toasts, naming.
 // The panels never touch the 3D scene; they call store actions and re-draw
 // themselves when the store emits an event.
-import { LEVELS, GOAL_IDEAS, FOODS, levelOf, nextLevel, today } from './store.js';
+import { LEVELS, MOTIONS, GOAL_IDEAS, FOODS, levelOf, nextLevel, today } from './store.js';
 
 export const FOOD_ICON = { leaf: '🍃', mushroom: '🍄', crystal: '💎', star: '⭐' };
 
@@ -110,11 +110,11 @@ export class GrowthUI {
     const next = nextLevel(s.totalDone);
     const prev = lv.need;
     const pct = next ? Math.round(((s.totalDone - prev) / (next.need - prev)) * 100) : 100;
-    const abilities = LEVELS.map((l) => {
-      const have = l.lv <= lv.lv;
-      return el('li', { class: have ? 'have' : 'locked', title: have ? '획득' : `성취 ${l.need}개에 해금` },
-        el('span', { class: 'mlg-icon' }, have ? '●' : '🔒'), ` ${l.ability}`,
-        have ? null : el('small', {}, ` · 성취 ${l.need}`));
+    const abilities = MOTIONS.map((m) => {
+      const have = m.lv <= lv.lv, need = LEVELS.find((l) => l.lv === m.lv).need;
+      return el('li', { class: have ? 'have' : 'locked', title: have ? '획득' : `성취 ${need}개에 해금` },
+        el('span', { class: 'mlg-icon' }, have ? '✓' : '🔒'), ` ${m.name}`,
+        have ? null : el('small', {}, ` · 성취 ${need}`));
     });
     this.status.replaceChildren(
       el('div', { class: 'mlg-name' }, s.name || '이름 없는 친구', el('span', { class: 'mlg-lv' }, `Lv.${lv.lv}`)),

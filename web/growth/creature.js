@@ -127,6 +127,7 @@ export class Creature {
   // a new level: abilities change now, the body grows over about a second
   setLevel(level, animate = false) {
     this.maxJumps = level.jumps;
+    this.canRun = level.lv >= 2;     // running comes with the legs
     const target = { legs: level.lv >= 2 ? 1 : 0, wings: level.lv >= 3 ? 1 : 0 };
     if (!animate) { this.growTarget = target; this.legGrow = target.legs; this.wingGrow = target.wings; return; }
     this.pendingGrow = target;          // levelup.js calls revealGrow() at the right moment
@@ -211,6 +212,7 @@ export class Creature {
     let speed = 0;
     if (this.busy) move = move.clone().set(0, 0, 0);
     if (move.lengthSq() > 1e-12) {
+      if (!this.canRun) sprint = false;
       speed = sprint ? Creature.SPRINT : Creature.WALK;
       const bx = this.pos.x, bz = this.pos.z;
       this.pos.addScaledVector(move, speed * dt);

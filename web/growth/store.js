@@ -13,6 +13,10 @@ export const LEVELS = [
   { lv: 2, need: 1, jumps: 1, ability: '점프', grow: 'legs' },
   { lv: 3, need: 3, jumps: 2, ability: '이단 점프', grow: 'spring' },
 ];
+// the motions shown in the 《모션》 list, and the level that unlocks each
+export const MOTIONS = [
+  { name: '걷기', lv: 1 }, { name: '달리기', lv: 2 }, { name: '점프', lv: 2 }, { name: '이단 점프', lv: 3 },
+];
 
 // Taste food: which look it unlocks and where that look goes (one look per slot)
 export const FOODS = {

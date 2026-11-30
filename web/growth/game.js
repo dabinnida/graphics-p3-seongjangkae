@@ -178,8 +178,8 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     player.setLevel(to, true);
     show.play();
     sound.play('levelup');
-    const how = to.jumps === 1 ? 'Space로 뛰어 보세요' : '공중에서 Space를 한 번 더 누르세요';
-    setTimeout(() => ui.toast(`Lv.${to.lv} ${to.ability}를 배웠어요! ${how}`, 'big'), 2300);
+    const how = to.jumps === 1 ? '달리기(Shift)와 점프(Space)를 배웠어요!' : `${to.ability}를 배웠어요! 공중에서 Space를 한 번 더 누르세요`;
+    setTimeout(() => ui.toast(`Lv.${to.lv} ${how}`, 'big'), 2300);
   });
 
   // Space before the jump is learned: say why, kindly, not too often
