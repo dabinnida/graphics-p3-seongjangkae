@@ -88,6 +88,10 @@ export class Creature {
     this.bite = null;          // food flying into the mouth while eating
     this.puffT = 0;
     this.flash = 0;            // white body flash (level-up reveal), fades out
+    this.flipT = -1;           // s into the double-jump flip (-1 = none)
+    this.prevYaw = 0; this.bank = 0;
+    this.sway = { a: 0, v: 0 }; // secondary motion of ears and hats: a damped spring
+    this.prevVy = 0;
     this.squashOverride = null;   // a show can set the squash target directly
     this.growDuration = 1.3;   // s the GROW state keeps the controls paused
     this.scene = null;         // set by game.js, needed for the flying bite
@@ -189,7 +193,7 @@ export class Creature {
     this.motion.launch(Creature.JUMP_HEIGHT);
     this.squash.kick(4);
     this.setState('AIR');
-    if (this.jumpsUsed === 2) this.flap = 0.5;
+    if (this.jumpsUsed === 2) { this.flap = 0.5; this.flipT = 0; }   // second jump: a forward flip
     for (const f of this.onJump) f(this, this.jumpsUsed);
   }
   landed(impact) {
@@ -266,8 +270,35 @@ export class Creature {
 
     const bob = walking ? Math.abs(Math.sin(this.walkPhase)) * (g > 0.5 ? 0.05 : 0.08) : 0;
     this.body.position.y = BODY_Y0 + 0.18 * g + bob;
-    this.body.rotation.z = walking ? Math.sin(this.walkPhase) * (g > 0.5 ? 0.06 : 0.12) : 0;
-    this.body.rotation.x = walking ? 0.08 * Math.min(1, this.speed / Creature.WALK) : 0;
+    // turning: lean into the curve (bank) in proportion to the turn rate, smoothed
+    let yawRate = (this.obj.rotation.y - this.prevYaw) / Math.max(dt, 1e-4);
+    yawRate = Math.atan2(Math.sin(yawRate * dt), Math.cos(yawRate * dt)) / Math.max(dt, 1e-4);   // wrap at +-pi
+    this.prevYaw = this.obj.rotation.y;
+    this.bank += (THREE.MathUtils.clamp(-yawRate * 0.05, -0.3, 0.3) * Math.min(1, this.speed / Creature.WALK) - this.bank) * (1 - Math.exp(-8 * dt));
+    this.body.rotation.z = (walking ? Math.sin(this.walkPhase) * (g > 0.5 ? 0.06 : 0.12) : 0) + this.bank;
+    // running: lean forward more the faster it goes (sprint leans about twice as much)
+    this.body.rotation.x = walking ? 0.08 * this.speed / Creature.WALK : 0;
+
+    // secondary motion: ears and hats lag behind the body. A damped spring
+    // a'' = -K a - C a' + drive, driven by vertical acceleration and turning
+    const accY = (this.motion.vy - this.prevVy) / Math.max(dt, 1e-4);
+    this.prevVy = this.motion.vy;
+    const drive = THREE.MathUtils.clamp(-accY * 0.04 + yawRate * 0.3 + (walking ? Math.cos(this.walkPhase * 2) * 2 : 0), -40, 40);
+    this.sway.v += (-120 * this.sway.a - 9 * this.sway.v + drive) * dt;
+    this.sway.a = THREE.MathUtils.clamp(this.sway.a + this.sway.v * dt, -0.5, 0.5);
+    this.sockets.ears.rotation.x = this.sway.a;
+    this.sockets.headTop.rotation.z = this.sway.a * 0.6;
+
+    // double-jump flip: rotate the whole creature about its body centre c, not the feet.
+    // Rotation about a point: p' = c + R(p - c), so the node moves by c - R c
+    if (this.flipT >= 0) {
+      this.flipT += dt;
+      const u = Math.min(1, this.flipT / 0.45), th = 2 * Math.PI * u * u * (3 - 2 * u);
+      const c = BODY_Y0 + 0.18 * g;
+      this.lift.rotation.x = th;
+      this.lift.position.set(0, c - c * Math.cos(th), -c * Math.sin(th));
+      if (u >= 1 || this.motion.grounded) { this.flipT = -1; this.lift.rotation.x = 0; this.lift.position.set(0, 0, 0); }
+    }
     for (const [i, hip] of this.legs.hips.entries()) {
       hip.rotation.x = walking ? Math.sin(this.walkPhase + i * Math.PI) * 0.7 : air ? (i ? 0.5 : -0.3) : 0;
     }
