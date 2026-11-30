@@ -1,17 +1,17 @@
-// P3 Starter (three.js): walk around a Kenney town with a dog that greets you and plays fetch.
+// My Little Growth, built on the P3 Starter (three.js track). The pack's town, dog, ball and minimap
+// are gone: the world is growth/world.json (home in the east, the playground map in the west).
 // Run a local server in the P3-Starter-Pack folder:  python -m http.server 8000
 // then open http://localhost:8000/web/
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
-import { Animator, Dog } from './actors.js';
-import { Ball, makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
-import { Minimap, RANGE, SIZE } from './minimap.js';
+import { makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
 import { Sound } from './sound.js';
 import { Creature } from './growth/creature.js';   // My Little Growth: the player is a growing creature
 import { loadPlayground, buildPlatforms } from './growth/playground.js';
 import { setupGrowth } from './growth/game.js';
+import { Travel } from './growth/travel.js';
 
 const MODELS = '../assets/models/';
 const params = new URLSearchParams(location.search);   // test options: cam, demo, t
@@ -35,7 +35,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-const data = await (await fetch('../' + (params.get('scene') ?? 'scene.json'))).json();   // ?scene=other.json
+const data = await (await fetch('../' + (params.get('scene') ?? 'web/growth/world.json'))).json();   // ?scene=other.json
 const sky = new THREE.Color('#b8d6f7');
 scene.background = sky;
 scene.fog = new THREE.FogExp2(sky, 0.012);
@@ -96,7 +96,7 @@ const props = await Promise.all(data.props.map(place));
 for (const p of props) { p.obj.updateMatrixWorld(true); p.box = new THREE.Box3().setFromObject(p.obj); }
 const colliders = props.map((p) => makeCollider(p.obj.name, p.box, p.obj.position)).filter(Boolean);
 
-// playground platforms join the pack's colliders: walls for the dog and the ball,
+// playground platforms (and the home floor) join the colliders:
 // floors of different heights for the creature (growth/motion.js)
 const playground = await loadPlayground();
 colliders.push(...buildPlatforms(playground, scene).colliders);
@@ -107,19 +107,8 @@ player.pos.set(...(data.player.pos ?? [0, 0, 0]));
 player.obj.rotation.y = THREE.MathUtils.degToRad(data.player.rotY ?? 0);
 player.obj.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
 scene.add(player.obj);
-const d = await place(data.dog);
-const dog = new Dog(d.obj, new Animator(d.obj, d.clips), data.dog.home ?? data.dog.pos,
-  data.dog.wanderRadius ?? 4, colliders);
-
-const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(Ball.RADIUS, 24, 16),
-  new THREE.MeshStandardMaterial({ color: '#e0261a', roughness: 0.5 }));
-ballMesh.castShadow = true;
-scene.add(ballMesh);
-const ball = new Ball(ballMesh);
-
-// observers: the player waves back when greeted, the dog chases a thrown ball
-dog.onGreet.push((dg) => player.wave(dg.pos));
-player.onThrow.push((pl) => dog.ballThrown(ball, pl.pos));
+// home <-> map: the creature leaps along a Bezier curve (growth/travel.js)
+const travel = new Travel(player, data.areas);
 
 // sound effects are observers too: they react to the same events
 const sound = new Sound(scene);
@@ -129,13 +118,10 @@ const hardGround = props.filter((p) => p.obj.name.includes('road') || p.obj.name
 const surface = (q) => (hardGround.some((b) => q.x >= b.min.x && q.x <= b.max.x && q.z >= b.min.z && q.z <= b.max.z) ? 'hard' : 'grass');
 const up = (q, h) => q.clone().add(new THREE.Vector3(0, h, 0));
 player.onStep.push((pl) => sound.play('step_' + surface(pl.pos), pl.pos.clone()));
-player.onThrow.push((pl) => sound.play('throw', up(pl.pos, 1.2)));
-ball.onHit.push((b, kind, v) => sound.play(kind === 'ground' ? 'bounce' : 'wall', b.pos.clone(), Math.min(1, v / 5)));
-dog.onBark.push((dg) => sound.play('bark', up(dg.pos, 0.5)));
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.resume());
 
 // My Little Growth: goals, levels and abilities (growth/game.js)
-const growth = setupGrowth({ scene, player, sound, params, playground });
+const growth = setupGrowth({ scene, player, sound, params, playground, travel });
 
 // collider outlines for the B key
 const colliderView = new THREE.Group();
@@ -178,19 +164,11 @@ function select(obj) {
   document.getElementById('selected').textContent = selected ? selected.name : '-';
 }
 
-const minimap = new Minimap(scene);
-
 // pick the nearest object under the mouse; if it is the ground, walk there
 function click(mx, my) {
-  if (minimap.contains(mx, my)) {             // a click on the minimap: walk there
-    walkTarget = minimap.toWorld(mx, my);
-    stuck = 0;
-    sound.play('move');
-    return;
-  }
   const ray = mouseRay(mx, my, innerWidth, innerHeight, camera);
   let best = null, bestT = Infinity;
-  const pickable = [...props, { obj: d.obj, box: new THREE.Box3().setFromObject(d.obj) }];
+  const pickable = props;
   for (const it of pickable) {
     const t = rayAABB(ray, it.box);
     if (t !== null && t < bestT) { best = it.obj; bestT = t; }
@@ -235,8 +213,6 @@ addEventListener('keydown', (e) => {
   keys.add(e.code);
   if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) player.jumpPressed(); }
   if (e.code === 'KeyB') colliderView.visible = !colliderView.visible;
-  if (e.code === 'KeyF' && !e.repeat) player.throw(ball, camForward());
-  if (e.code === 'KeyE' && !e.repeat) player.wave();
   if (e.code === 'KeyM' && !e.repeat) sound.toggleMute();
   if (e.code === 'F12') {
     e.preventDefault();
@@ -253,6 +229,7 @@ renderer.domElement.addEventListener('pointermove', (e) => {
   if (!(e.buttons & 1)) return;
   dragged += Math.abs(e.movementX) + Math.abs(e.movementY);
   if (dragged >= CLICK_PIXELS) {
+    camGoal = null;                                     // the player takes the camera back
     cam.yaw -= e.movementX * 0.005;
     cam.pitch = THREE.MathUtils.clamp(cam.pitch + e.movementY * 0.005, 0.05, 1.35);
   }
@@ -262,6 +239,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 addEventListener('wheel', (e) => {
   if (e.target !== renderer.domElement) return;   // scrolling a panel is not zooming
+  camGoal = null;
   cam.dist = THREE.MathUtils.clamp(cam.dist * 0.9 ** (-Math.sign(e.deltaY)), 3, 30);
 });
 
@@ -287,14 +265,10 @@ function demoStep(t, dt) {
   while (demo.length && demo[0].t <= t) {
     const e = demo.shift();
     if (e.walk) { walkTarget = new THREE.Vector3(e.walk[0], 0, e.walk[1]); stuck = 0; }
-    if (e.throw) player.throw(ball, new THREE.Vector3(e.throw[0], 0, e.throw[1]));
+    if (e.go) travel.go(e.go);
     if (e.click) {
       const c = new THREE.Vector3(...e.click).project(camera);
       click((c.x + 1) / 2 * innerWidth, (1 - c.y) / 2 * innerHeight);
-    }
-    if (e.mapclick) {                                   // click the minimap where that ground point is drawn
-      const r = minimap.rect(), [x, z] = e.mapclick;
-      click(r.left + (x - player.pos.x + RANGE) / (2 * RANGE) * SIZE, r.top + (z - player.pos.z + RANGE) / (2 * RANGE) * SIZE);
     }
     if (e.cam) {
       camGoal = [THREE.MathUtils.degToRad(e.cam[0]), e.cam[1], e.cam[2]];
@@ -303,7 +277,14 @@ function demoStep(t, dt) {
     if ('boxes' in e) colliderView.visible = e.boxes;
     if (e.deselect) select(null);
   }
-  if (camGoal) {                                        // ease the camera toward the goal
+}
+// ease the camera toward a goal view (demo scripts and area changes)
+travel.onDepart.push((name) => {
+  walkTarget = null;
+  camGoal = [THREE.MathUtils.degToRad(data.areas[name].yaw), 0.35, 9];
+});
+function easeCamera(dt) {
+  if (camGoal) {
     const k = 1 - Math.exp(-2.5 * dt);
     let dy = (camGoal[0] - cam.yaw + Math.PI) % (2 * Math.PI);
     if (dy < 0) dy += 2 * Math.PI;
@@ -322,41 +303,36 @@ function step(dt) {
   if (demo) demoStep(simT, dt);
   const sprint = keys.has('ShiftLeft') || keys.has('ShiftRight');
   const before = player.pos.clone();
-  player.update(dt, moveInput(), sprint);
+  if (!travel.update(dt)) player.update(dt, moveInput(), sprint);
   if (walkTarget) {                                     // blocked by a wall for a while: give up
     const moved = Math.hypot(player.pos.x - before.x, player.pos.z - before.z);
     stuck = moved < 0.3 * Creature.WALK * dt ? stuck + dt : 0;
     if (stuck > 0.6) walkTarget = null;
   }
   growth.update(dt);
-  dog.update(dt, player.pos);
-  ball.update(dt, colliders);
+  easeCamera(dt);
   marker.visible = walkTarget !== null;
   if (walkTarget) marker.position.copy(walkTarget).setY(0.02);
   updateCamera(dt);
   // third-person games put the ears on the character and turn them with the camera
   sound.setListener(up(player.pos, EYE_HEIGHT), camera.quaternion);
-  minimap.update({ player, dog, ball, walkTarget, mainCamera: camera, camYaw: cam.yaw });
 }
 
 function renderFrame() {
   renderer.render(scene, camera);
-  minimap.render(renderer);                   // HUD, drawn last on top
 }
 
-const hudDog = document.getElementById('dogstate');
 const hudFps = document.getElementById('fps');
 const clock = new THREE.Clock();
 let frames = 0, fpsTime = 0;
 updateCamera(0);
-window.__game = { player, dog, ball, colliders, keys, camera, step, growth };   // for debugging in the browser console
+window.__game = { player, travel, colliders, keys, camera, step, growth };   // for debugging in the browser console
 
 if (params.get('t')) {
   // test mode: simulate a fixed number of 1/60 s steps, then keep showing that frame
   const n = Math.round(Number(params.get('t')) * 60);
   for (let i = 0; i < n; i++) step(1 / 60);
   renderer.setAnimationLoop(renderFrame);
-  hudDog.textContent = dog.state;
   if (sound.log) document.body.dataset.sounds = JSON.stringify(sound.log.map(([t, r]) => [Math.round(t * 100) / 100, r]));
   document.title = 'READY';
 } else {
@@ -364,7 +340,6 @@ if (params.get('t')) {
     const dt = Math.min(clock.getDelta(), 0.05);
     if (!window.__game.paused) step(dt);
     renderFrame();
-    hudDog.textContent = dog.state;
     frames++; fpsTime += dt;
     if (fpsTime > 0.5) { hudFps.textContent = `${Math.round(frames / fpsTime)} fps`; frames = 0; fpsTime = 0; }
   });

@@ -7,7 +7,7 @@ import { FoodField } from './foods.js';
 import { FOODS, LOOK_NAME, loadState, saveState, clearSave } from './store.js';
 import { Sparkles } from './effects.js';
 
-export function setupGrowth({ scene, player, sound, params, playground }) {
+export function setupGrowth({ scene, player, sound, params, playground, travel = null }) {
   // ?reset starts over (for demos); otherwise continue from the last visit
   if (params.has('reset')) clearSave();
   const store = new Store(loadState());
@@ -15,6 +15,22 @@ export function setupGrowth({ scene, player, sound, params, playground }) {
   const ui = new GrowthUI(store);
   const sparkles = new Sparkles(scene);
   const at = (h) => player.pos.clone().add(new THREE.Vector3(0, h, 0));
+
+  // home <-> map button (the leap itself is in travel.js)
+  if (travel) {
+    const btn = document.createElement('button');
+    btn.id = 'mlg-travel';
+    btn.className = 'mlg-primary';
+    const label = () => (travel.where === 'home' ? '맵으로 이동 →' : '← 홈으로');
+    btn.textContent = label();
+    btn.onclick = () => {
+      btn.blur();
+      if (!travel.go(travel.where === 'home' ? 'map' : 'home')) ui.toast('땅에 가만히 서 있을 때 이동할 수 있어요');
+    };
+    travel.onDepart.push(() => { btn.disabled = true; sound.play('jump2'); });
+    travel.onArrive.push(() => { btn.disabled = false; btn.textContent = label(); });
+    ui.root.append(btn);
+  }
 
   // taste food in the world: touching it puts it in the inventory (eating is a separate choice)
   const foods = new FoodField(scene, playground.pickups, store);

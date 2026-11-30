@@ -1,0 +1,317 @@
+{
+ "_comment": "My Little Growth world (replaces the pack's town in scene.json). Home is the wooden floor in the east, the map is the playground in the west (platforms in playground.json). Props are CC0 Kenney nature-kit models from the pack.",
+ "kitScale": {
+  "nature-kit": 3.0
+ },
+ "ground": {
+  "size": 120,
+  "color": "#8cc46a"
+ },
+ "sun": {
+  "direction": [
+   -0.45,
+   -1.0,
+   -0.35
+  ],
+  "color": [
+   1.0,
+   0.95,
+   0.85
+  ],
+  "intensity": 2.0
+ },
+ "camera": {
+  "yaw": 20
+ },
+ "player": {
+  "pos": [
+   10,
+   0.12,
+   4
+  ],
+  "rotY": 0
+ },
+ "areas": {
+  "home": {
+   "pos": [
+    10,
+    0.12,
+    4
+   ],
+   "yaw": 20,
+   "label": "홈"
+  },
+  "map": {
+   "pos": [
+    -2.6,
+    0,
+    6.4
+   ],
+   "yaw": 55,
+   "label": "맵"
+  }
+ },
+ "props": [
+  {
+   "model": "nature-kit/tree_oak.glb",
+   "pos": [
+    15.5,
+    0,
+    0.5
+   ],
+   "rotY": 20
+  },
+  {
+   "model": "nature-kit/tree_default.glb",
+   "pos": [
+    14.8,
+    0,
+    8.5
+   ],
+   "rotY": -30
+  },
+  {
+   "model": "nature-kit/plant_bushLarge.glb",
+   "pos": [
+    6.2,
+    0,
+    0.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/plant_bush.glb",
+   "pos": [
+    13.6,
+    0,
+    7.6
+   ],
+   "rotY": 40
+  },
+  {
+   "model": "nature-kit/flower_redA.glb",
+   "pos": [
+    7.2,
+    0,
+    7.4
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_yellowB.glb",
+   "pos": [
+    8.0,
+    0,
+    7.6
+   ],
+   "rotY": 30
+  },
+  {
+   "model": "nature-kit/flower_purpleA.glb",
+   "pos": [
+    12.4,
+    0,
+    7.5
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_redC.glb",
+   "pos": [
+    13.6,
+    0,
+    1.0
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_yellowA.glb",
+   "pos": [
+    6.6,
+    0,
+    1.6
+   ],
+   "rotY": 60
+  },
+  {
+   "model": "nature-kit/grass_large.glb",
+   "pos": [
+    6.4,
+    0,
+    6.8
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/grass.glb",
+   "pos": [
+    14.0,
+    0,
+    3.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/mushroom_redGroup.glb",
+   "pos": [
+    7.0,
+    0,
+    0.4
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/tree_tall.glb",
+   "pos": [
+    -15.5,
+    0,
+    5.0
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/tree_pineRoundC.glb",
+   "pos": [
+    -14.5,
+    0,
+    12.5
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/tree_detailed.glb",
+   "pos": [
+    -7.5,
+    0,
+    12.8
+   ],
+   "rotY": 10
+  },
+  {
+   "model": "nature-kit/tree_fat.glb",
+   "pos": [
+    -12.0,
+    0,
+    -1.0
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/tree_simple.glb",
+   "pos": [
+    -2.0,
+    0,
+    -0.5
+   ],
+   "rotY": 30
+  },
+  {
+   "model": "nature-kit/rock_largeB.glb",
+   "pos": [
+    -10.8,
+    0,
+    6.2
+   ],
+   "rotY": 40
+  },
+  {
+   "model": "nature-kit/rock_smallC.glb",
+   "pos": [
+    -7.6,
+    0,
+    9.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/rock_smallFlatA.glb",
+   "pos": [
+    -2.4,
+    0,
+    9.0
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/plant_bushDetailed.glb",
+   "pos": [
+    -13.6,
+    0,
+    3.0
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/grass_leafsLarge.glb",
+   "pos": [
+    -5.2,
+    0,
+    1.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_purpleB.glb",
+   "pos": [
+    -8.6,
+    0,
+    8.4
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_yellowC.glb",
+   "pos": [
+    -4.2,
+    0,
+    11.2
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/log_large.glb",
+   "pos": [
+    -0.8,
+    0,
+    12.0
+   ],
+   "rotY": 70
+  },
+  {
+   "model": "nature-kit/mushroom_tanGroup.glb",
+   "pos": [
+    -11.4,
+    0,
+    10.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/path_stoneCircle.glb",
+   "pos": [
+    3.6,
+    0,
+    4.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/path_stone.glb",
+   "pos": [
+    1.0,
+    0,
+    5.2
+   ],
+   "rotY": 10
+  },
+  {
+   "model": "nature-kit/path_stone.glb",
+   "pos": [
+    5.8,
+    0,
+    4.2
+   ],
+   "rotY": -10
+  }
+ ]
+}
