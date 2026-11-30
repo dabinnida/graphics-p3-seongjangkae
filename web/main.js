@@ -38,7 +38,8 @@ addEventListener('resize', () => {
 const data = await (await fetch('../' + (params.get('scene') ?? 'web/growth/world.json'))).json();   // ?scene=other.json
 const sky = new THREE.Color('#b8d6f7');
 scene.background = sky;
-scene.fog = new THREE.FogExp2(sky, 0.012);
+const fog = new THREE.FogExp2(sky, 0.012);
+scene.fog = fog;
 
 // image-based ambient light from an HDRI (Poly Haven, CC0)
 const hdr = await new RGBELoader().loadAsync('../assets/hdri/kloofendal_48d_partly_cloudy_puresky_1k.hdr');
@@ -62,7 +63,12 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.ground.size, data.gro
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.02;     // 2 cm below y = 0, so road tiles never fight with the grass
 ground.receiveShadow = true;
-scene.add(ground);
+// everything outside the home floor lives in `world`, so home can hide it and become a
+// plain "lobby" stage (growth/lobby in setupGrowth); the map and the pond show it again
+const world = new THREE.Group();
+world.name = 'world';
+scene.add(world);
+world.add(ground);
 
 // ------------------------------------------------------------ models
 const loader = new GLTFLoader();
@@ -87,7 +93,7 @@ async function place(desc) {
   obj.position.set(...(desc.pos ?? [0, 0, 0]));
   obj.rotation.y = THREE.MathUtils.degToRad(desc.rotY ?? 0);
   obj.scale.setScalar((desc.scale ?? 1) * (data.kitScale[kit] ?? 1));
-  scene.add(obj);
+  world.add(obj);
   return { obj, clips: gltf.animations };
 }
 
@@ -99,7 +105,10 @@ const colliders = props.map((p) => makeCollider(p.obj.name, p.box, p.obj.positio
 // playground platforms (and the home floor) join the colliders:
 // floors of different heights for the creature (growth/motion.js)
 const playground = await loadPlayground();
-colliders.push(...buildPlatforms(playground, scene).colliders);
+const built = buildPlatforms(playground, scene);
+colliders.push(...built.colliders);
+const homeAt = new THREE.Vector3(...(data.areas?.home?.pos ?? [0, 0, 0])).setY(0);
+for (const m of [...built.group.children]) if (m.position.clone().setY(0).distanceTo(homeAt) > 1) world.attach(m);   // the home floor stays
 
 // the pack's human Player is replaced by the creature (same interface: pos, obj, update, throw, wave)
 const player = new Creature(colliders, { pivot: params.get('pivot') ?? 'feet' });
@@ -121,7 +130,7 @@ player.onStep.push((pl) => sound.play('step_' + surface(pl.pos), pl.pos.clone())
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.resume());
 
 // My Little Growth: goals, levels and abilities (growth/game.js)
-const growth = setupGrowth({ scene, player, sound, params, playground, travel, camera, world: data });
+const growth = setupGrowth({ scene, player, sound, params, playground, travel, camera, world: data, worldGroup: world });
 
 // collider outlines for the B key
 const colliderView = new THREE.Group();
@@ -204,6 +213,31 @@ function updateCamera(dt) {
   // keep the shadow camera centred on the player
   sun.target.position.copy(player.pos);
   sun.position.copy(player.pos).addScaledVector(sunDir, -60);
+}
+
+// ------------------------------------------------------------ home = lobby
+// at home only the creature and its floor show, on a plain background, like the
+// screen before a game starts; leaving home brings the world in behind a white flash
+const lobbyBg = new THREE.Color('#f7e6ee');
+const fadeEl = document.createElement('div');
+fadeEl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .22s;z-index:4';
+document.body.append(fadeEl);
+function setLobby(on) {
+  world.visible = !on;
+  scene.background = on ? lobbyBg : sky;
+  scene.fog = on ? null : fog;
+}
+function flashThen(f) { fadeEl.style.opacity = 1; setTimeout(() => { f(); fadeEl.style.opacity = 0; }, 180); }
+travel.onDepart.push(() => { if (travel.where === 'home') flashThen(() => setLobby(false)); });
+travel.onArrive.push((name) => {
+  if (name !== 'home') return;
+  flashThen(() => setLobby(true));
+  player.obj.rotation.y = THREE.MathUtils.degToRad(data.areas.home.yaw);   // face the camera again
+});
+setLobby(travel.where === 'home');
+if (travel.where === 'home' && !params.get('cam')) {
+  const a = data.areas.home;
+  Object.assign(cam, { yaw: THREE.MathUtils.degToRad(a.yaw), pitch: a.pitch ?? 0.35, dist: a.dist ?? 9 });
 }
 
 // ------------------------------------------------------------ input

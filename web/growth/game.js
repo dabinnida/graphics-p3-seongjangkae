@@ -12,7 +12,7 @@ import { Pond } from './pond.js';
 import { Hatch } from './hatch.js';
 import { PebblePanel } from './pebbleui.js';
 
-export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null, world = {} }) {
+export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null, world = {}, worldGroup = scene }) {
   // ?reset starts over (for demos); otherwise continue from the last visit
   if (params.has('reset')) clearSave();
   const store = new Store(loadState());
@@ -68,7 +68,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   });
 
   // the pond: pebbles already there are placed at once; new ones are carried there
-  const pond = world.pond ? new Pond(scene, world.pond, sparkles) : null;
+  const pond = world.pond ? new Pond(worldGroup, world.pond, sparkles) : null;
   const homePebbles = new Map();                     // date -> mesh, made but not in the pond yet
   if (pond) {
     player.motion.colliders.push({ type: 'circle', c: [world.pond.pos[0], world.pond.pos[2]], r: world.pond.r + 0.2, height: 0.5, name: 'pond' });
@@ -97,7 +97,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
         const i = store.state.pebbles.indexOf(p);
         setTimeout(() => {
           const from = m.getWorldPosition(new THREE.Vector3());
-          scene.attach(m);
+          worldGroup.attach(m);
           player.squash.kick(3);
           pond.throwIn(p, m, from, i);
         }, 350 + 500 * k++);
@@ -132,7 +132,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   // taste food in the world: touching it puts it in the inventory (eating is a separate choice)
-  const foods = new FoodField(scene, playground.pickups, store);
+  const foods = new FoodField(worldGroup, playground.pickups, store);
   foods.onCollect.push((it) => {
     sound.play('collect', it.model.position.clone());
     sparkles.burst(it.model.position, { count: 10, color: '#fff3a8', speed: 1.5, up: 1.5 });
