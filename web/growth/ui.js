@@ -51,8 +51,8 @@ export class GrowthUI {
     const done = () => { this.store.setName(input.value); modal.remove(); };
     const modal = el('div', { id: 'mlg-modal' },
       el('div', { class: 'mlg-card mlg-dialog' },
-        el('h2', {}, '새 친구가 태어났어요'),
-        el('p', {}, '아직 아무 특징이 없는 작은 생명체예요. 이름을 지어 주세요.'),
+        el('h2', {}, '알이 하나 있어요'),
+        el('p', {}, '곧 깨어날 것 같아요. 이름을 지어 주면 깨어나요.'),
         input,
         el('button', { class: 'mlg-primary', onclick: done }, '이름 짓기')));
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') done(); });

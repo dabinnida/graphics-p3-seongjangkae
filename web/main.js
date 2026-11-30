@@ -290,6 +290,8 @@ growth.show.onEnd.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
 // the same for a pebble being made
 growth.forge.onStart.push(() => { walkTarget = null; camGoal = [cam.yaw, 0.3, 5.5]; });
 growth.forge.onDone.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
+growth.hatch.onStart.push(() => { camGoal = [cam.yaw, 0.25, 5]; });
+growth.hatch.onEnd.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
 function easeCamera(dt) {
   if (camGoal) {
     const k = 1 - Math.exp(-2.5 * dt);

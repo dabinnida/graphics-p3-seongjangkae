@@ -60,6 +60,7 @@ export function freshState() {
     unlockedLooks: [],         // looks ever fed, free to wear again
     equipped: { ears: null, headTop: null, tail: null, skin: null },
     collected: {},             // pickup id -> date it was picked up (comes back the next day)
+    hatched: false,            // the egg hatches once, on the first visit
     pebbles: [],               // mood pebbles, one a day: { date, moods: { emotion key: 0..100 }, inPond }
   };
 }
@@ -75,6 +76,7 @@ export function loadState() {
     const s = { ...freshState(), ...saved };
     s.equipped = { ...freshState().equipped, ...saved.equipped };
     s.pebbles ??= [];
+    s.hatched ??= true;        // saves from before the egg existed: already hatched
     return s;
   } catch {
     return freshState();
@@ -160,6 +162,8 @@ export class Store {
     this.state.equipped[slot] = this.state.equipped[slot] === look ? null : look;
     this.emit('looksChanged', { look, slot });
   }
+
+  hatch() { if (this.state.hatched) return; this.state.hatched = true; this.emit('hatched', {}); }
 
   // mood pebble: once a day the person picks today's colour (and size, bumpiness)
   get pebbleToday() { return this.state.pebbles.find((p) => p.date === today()) ?? null; }

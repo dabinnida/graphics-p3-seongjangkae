@@ -9,6 +9,7 @@ import { Sparkles } from './effects.js';
 import { LevelUpShow } from './levelup.js';
 import { PebbleForge, makePebbleMesh, pebbleRadius } from './pebble.js';
 import { Pond } from './pond.js';
+import { Hatch } from './hatch.js';
 import { PebblePanel } from './pebbleui.js';
 
 export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null, world = {} }) {
@@ -163,6 +164,14 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     sound.play('goal');
     sparkles.burst(at(0.6), { count: 8, color: '#ffb3c9', speed: 1.2, up: 2 });
   });
+  // first visit: an egg; naming it makes it hatch
+  const hatch = new Hatch(scene, player, sparkles);
+  if (!store.state.hatched) {
+    hatch.showEgg();
+    store.on('renamed', () => { if (!store.state.hatched) { hatch.play(); sound.play('levelup'); } });
+    hatch.onEnd.push(() => { store.hatch(); ui.toast(`${josa(store.state.name, '이가', '가')} 깨어났어요! 반가워요`, 'big'); });
+  }
+
   // level up: a short show (levelup.js), then the new ability is explained
   const show = new LevelUpShow(scene, player, sparkles);
   store.on('levelUp', ({ to }) => {
@@ -195,7 +204,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   return {
-    store, ui, sparkles, foods, show, forge, pond,
-    update(dt) { show.update(dt); forge.update(dt); carryUpdate(dt); pond?.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
+    store, ui, sparkles, foods, show, forge, pond, hatch,
+    update(dt) { hatch.update(dt); show.update(dt); forge.update(dt); carryUpdate(dt); pond?.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }
