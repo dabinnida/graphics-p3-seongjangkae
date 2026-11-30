@@ -9,11 +9,17 @@
 //     r(n) = 1 + bump * sum_k a_k sin(f_k (n . d_k) + phase_k)
 //
 // then the pebble is flattened (y * 0.6), like a river stone.
-// Colour (vertex colours): the picked colour, a little lighter on top and darker
-// underneath, with a soft band where the two meet.
+// Look from the day's emotions (each emotion has its own colour, the person only says
+// how much of each, 0..100):
+//   - colour bands: the strongest emotions are stacked as layers from the bottom up,
+//     each layer as thick as its share of the total; neighbouring layers blend (lerp)
+//   - size: the total amount of feeling that day
+//   - bumpiness: how mixed the feelings were (normalised entropy of the shares:
+//     one clear feeling -> smooth river stone, many at once -> lumpy stone)
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { easeOutBack } from './bezier.js';
+import { EMOTIONS } from './store.js';
 
 // small seeded random generator (mulberry32) so a date always makes the same pebble
 function rng(seedText) {
@@ -30,7 +36,40 @@ function rng(seedText) {
 // the sliders give sRGB values (what the screen shows); three.js lights in linear colour
 export const srgb = (rgb) => new THREE.Color().setRGB(...rgb.map((c) => c / 255), THREE.SRGBColorSpace);
 
-export const pebbleRadius = (p) => 0.28 + 0.3 * p.size;   // m, size slider 0..1
+// emotions -> { bands: [{ color, share }], size 0..1, bump 0..1 }
+export function pebbleLook(p) {
+  if (p.color) return { bands: [{ color: srgb(p.color), share: 1 }], size: p.size ?? 0.5, bump: p.bump ?? 0.5 };   // early test pebbles
+  const items = EMOTIONS.map((e) => ({ e, v: p.moods?.[e.key] ?? 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
+  if (!items.length) return { bands: [{ color: new THREE.Color('#d8cbb8'), share: 1 }], size: 0.2, bump: 0.2 };   // "그냥 그래요"
+  const total = items.reduce((a, x) => a + x.v, 0);
+  const top = items.slice(0, 4);
+  const sum = top.reduce((a, x) => a + x.v, 0);
+  const bands = top.map((x) => ({ color: new THREE.Color(x.e.color), share: x.v / sum }));
+  let H = 0;
+  for (const x of items) { const q = x.v / total; H -= q * Math.log(q); }
+  const bump = items.length > 1 ? H / Math.log(items.length) * Math.min(1, items.length / 3) : 0.1;
+  return { bands, size: Math.min(1, total / 220), bump };
+}
+
+// colour at height h in -1..1: walk up the stacked bands and blend near each boundary
+function bandColor(bands, h, out) {
+  const y = (h + 1) / 2;                           // 0 at the bottom, 1 at the top
+  let acc = 0;
+  for (let i = 0; i < bands.length; i++) {
+    const next = acc + bands[i].share;
+    if (y <= next || i === bands.length - 1) {
+      out.copy(bands[i].color);
+      const edge = 0.06;                           // soft boundary width
+      if (i < bands.length - 1 && y > next - edge) out.lerp(bands[i + 1].color, (y - (next - edge)) / (2 * edge));
+      if (i > 0 && y < acc + edge) out.lerp(bands[i - 1].color, ((acc + edge) - y) / (2 * edge));
+      return out;
+    }
+    acc = next;
+  }
+  return out;
+}
+
+export const pebbleRadius = (p) => 0.28 + 0.3 * pebbleLook(p).size;   // m
 
 // returns { geometry, round, shaped, colors } so a show can morph from round to shaped
 export function pebbleGeometry(p) {
@@ -41,17 +80,15 @@ export function pebbleGeometry(p) {
     a: (0.10 + rand() * 0.08) / (1 + k * 0.4),
     ph: rand() * Math.PI * 2,
   }));
+  const look = pebbleLook(p);
   const R = pebbleRadius(p);
-  const bump = 0.25 + 1.5 * p.bump;
+  const bump = 0.25 + 1.5 * look.bump;
   // shared vertices (indexed), so computeVertexNormals averages them: smooth, not faceted
   const ico = new THREE.IcosahedronGeometry(1, 5);
   ico.deleteAttribute('normal'); ico.deleteAttribute('uv');
   const geo = mergeVertices(ico);
   const pos = geo.attributes.position;
   const round = new Float32Array(pos.count * 3), shaped = new Float32Array(pos.count * 3), colors = new Float32Array(pos.count * 3);
-  const base = srgb(p.color);
-  const top = base.clone().lerp(new THREE.Color('#ffffff'), 0.25);
-  const bottom = base.clone().multiplyScalar(0.65);
   const n = new THREE.Vector3(), c = new THREE.Color();
   for (let i = 0; i < pos.count; i++) {
     n.fromBufferAttribute(pos, i).normalize();
@@ -59,11 +96,10 @@ export function pebbleGeometry(p) {
     for (const w of waves) r += bump * w.a * Math.sin(w.f * n.dot(w.d) + w.ph);
     round.set([n.x * R, n.y * R * 0.9, n.z * R], i * 3);
     shaped.set([n.x * R * r, n.y * R * r * 0.6, n.z * R * r], i * 3);
-    // colour by height: bottom -> base -> top, with a soft band around the middle
-    const h = n.y;
-    if (h > 0) c.copy(base).lerp(top, h); else c.copy(base).lerp(bottom, -h);
-    const band = Math.exp(-((h - 0.1) ** 2) / 0.004) * 0.15;
-    c.lerp(new THREE.Color('#ffffff'), band);
+    // colour by height: the emotion bands, a little darker underneath and lighter on top
+    const h = n.y + 0.12 * Math.sin(n.x * 5 + n.z * 3);    // slightly wavy layers, like real stone
+    bandColor(look.bands, Math.max(-1, Math.min(1, h)), c);
+    c.multiplyScalar(0.8 + 0.25 * (n.y + 1) / 2);
     colors.set([c.r, c.g, c.b], i * 3);
   }
   pos.array.set(shaped);
@@ -115,7 +151,9 @@ export class PebbleForge {
     this.pebble = pebble;
     this.at = at.clone();
     this.floorY = floorY;
-    this.color = srgb(pebble.color);
+    const bands = pebbleLook(pebble).bands;
+    this.color = bands[0].color.clone();
+    this.moteColors = bands.map((b) => b.color);
     this.t = 0;
     for (const f of this.onStart) f();
     // motes start on a random sphere around the point
@@ -123,6 +161,7 @@ export class PebbleForge {
       const d = new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize();
       m.userData.from = this.at.clone().addScaledVector(d, 1.2 + Math.random() * 0.8);
       m.userData.delay = Math.random() * 0.35;
+      m.userData.color = this.moteColors[Math.floor(Math.random() * this.moteColors.length)];
       m.material.color.set('#ffffff');
     }
     this.motes.visible = true;
@@ -144,7 +183,7 @@ export class PebbleForge {
     for (const m of this.motes.children) {
       const u = clamp01((t - m.userData.delay) / (T_GATHER - m.userData.delay));
       m.position.copy(m.userData.from).lerp(this.at, u * u * u);      // ease-in: slow, then rushing in
-      m.material.color.setRGB(1, 1, 1).lerp(this.color, u);
+      m.material.color.setRGB(1, 1, 1).lerp(m.userData.color, u);
       m.material.opacity = t < T_GATHER ? 0.3 + 0.7 * u : 0;
       m.rotation.y += dt * 8;
     }

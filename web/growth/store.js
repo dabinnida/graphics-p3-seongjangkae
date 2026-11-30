@@ -24,6 +24,18 @@ export const FOODS = {
 export const LOOK_SLOT = Object.fromEntries(Object.values(FOODS).map((f) => [f.look, f.slot]));
 export const LOOK_NAME = Object.fromEntries(Object.values(FOODS).map((f) => [f.look, f.lookName]));
 
+// Mood pebble emotions: each has its own colour; the person only says how much of each
+export const EMOTIONS = [
+  { key: 'down',    name: '우울',   color: '#4a5a9c' },
+  { key: 'anxious', name: '불안',   color: '#8b6cc4' },
+  { key: 'lonely',  name: '외로움', color: '#7d98a8' },
+  { key: 'drained', name: '무기력', color: '#9c8f7f' },
+  { key: 'angry',   name: '화',     color: '#e0663f' },
+  { key: 'calm',    name: '평온',   color: '#8fd0f2' },
+  { key: 'joy',     name: '기쁨',   color: '#ffd84a' },
+  { key: 'proud',   name: '뿌듯함', color: '#ff9f4a' },
+];
+
 export const GOAL_IDEAS = ['방 청소 10분', '샤워하기', '식사 챙겨 먹기', '과제 하나 끝내기', '산책 10분', '잠깐 쉬기'];
 
 export const today = (d = new Date()) =>
@@ -48,7 +60,7 @@ export function freshState() {
     unlockedLooks: [],         // looks ever fed, free to wear again
     equipped: { ears: null, headTop: null, tail: null, skin: null },
     collected: {},             // pickup id -> date it was picked up (comes back the next day)
-    pebbles: [],               // mood pebbles, one a day: { date, color: [r, g, b] 0..255, size, bump, inPond }
+    pebbles: [],               // mood pebbles, one a day: { date, moods: { emotion key: 0..100 }, inPond }
   };
 }
 
@@ -151,9 +163,11 @@ export class Store {
 
   // mood pebble: once a day the person picks today's colour (and size, bumpiness)
   get pebbleToday() { return this.state.pebbles.find((p) => p.date === today()) ?? null; }
-  makePebble({ color, size = 0.5, bump = 0.5 }) {
+  makePebble(moods) {
     if (this.pebbleToday) return null;
-    const pebble = { date: today(), color: color.map((c) => Math.round(Math.min(255, Math.max(0, c)))), size, bump, inPond: false };
+    const clean = {};
+    for (const e of EMOTIONS) { const v = Math.round(Math.min(100, Math.max(0, moods[e.key] ?? 0))); if (v > 0) clean[e.key] = v; }
+    const pebble = { date: today(), moods: clean, inPond: false };
     this.state.pebbles.push(pebble);
     this.emit('pebbleMade', { pebble });
     return pebble;

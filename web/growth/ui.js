@@ -87,7 +87,7 @@ export class GrowthUI {
     });
     this.inventory.replaceChildren(detail ?? '',
       looks.length ? el('div', { class: 'mlg-card mlg-looks' }, el('b', {}, '내 외형'), ...looks) : '',
-      el('div', { class: 'mlg-card mlg-bag' }, el('b', {}, '보관함'), ...slots));
+      el('div', { class: 'mlg-card mlg-bag' }, el('b', {}, '커스텀 · 취향 먹이'), ...slots));
   }
 
   foodDetail(id) {
@@ -121,6 +121,7 @@ export class GrowthUI {
       el('div', { class: 'mlg-sub' }, `누적 성취 ${s.totalDone}개`),
       el('div', { class: 'mlg-bar' }, el('div', { class: 'mlg-fill', style: `width:${pct}%` })),
       el('div', { class: 'mlg-sub' }, next ? `다음 성장(${next.ability})까지 목표 ${next.need - s.totalDone}개` : '모든 능력을 얻었어요'),
+      el('div', { class: 'mlg-sub mlg-motion-head' }, '모션'),
       el('ul', { class: 'mlg-abilities' }, ...abilities),
       el('button', { class: 'mlg-ghost mlg-reset', onclick: (e) => {
         if (e.target.dataset.sure) { location.href = location.pathname + '?reset'; return; }
@@ -143,7 +144,7 @@ export class GrowthUI {
     const collapsed = this.goals.classList.contains('collapsed');
     this.goals.replaceChildren(
       el('div', { class: 'mlg-head' },
-        el('b', {}, '오늘의 작은 목표'),
+        el('b', {}, '오늘의 작은 일 (퀘스트)'),
         el('button', { class: 'mlg-ghost', onclick: () => { this.goals.classList.toggle('collapsed'); } }, collapsed ? '펼치기' : '접기')),
       el('div', { class: 'mlg-body' },
         el('div', { class: 'mlg-add' }, input, el('button', { class: 'mlg-primary', onclick: add }, '추가')),

@@ -115,11 +115,19 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
       m.rotation.y += dt * 2;
     }
   };
+  // which panels each area shows: home is for recording the day, the map and the pond
+  // are for moving around, so they keep the screen clear
   if (travel) {
-    const showHome = () => { pebblePanel.visible = travel.where === 'home'; };
-    travel.onDepart.push(() => { pebblePanel.visible = false; });
-    travel.onArrive.push(showHome);
-    showHome();
+    const PANELS = {
+      home: [ui.status, ui.goals, pebblePanel.el, ui.inventory],
+      map: [ui.status, ui.inventory, document.getElementById('hud')],
+      pond: [ui.status],
+    };
+    const all = [...new Set(Object.values(PANELS).flat())];
+    const show = (area) => { for (const p of all) if (p) p.style.display = PANELS[area]?.includes(p) ? '' : 'none'; };
+    travel.onDepart.push(() => show(null));
+    travel.onArrive.push(show);
+    show(travel.where);
   }
 
   // taste food in the world: touching it puts it in the inventory (eating is a separate choice)

@@ -1,13 +1,7 @@
-// 《기분 조약돌》 panel: pick today's colour with R, G, B sliders, plus size and
-// bumpiness, then make the pebble (once a day). The panel only asks the store;
-// the 3D show listens to the store's 'pebbleMade' event (see game.js).
-const SLIDERS = [
-  { key: 'r', label: 'R', max: 255, value: 150, track: 'linear-gradient(90deg,#000,#f00)' },
-  { key: 'g', label: 'G', max: 255, value: 170, track: 'linear-gradient(90deg,#000,#0f0)' },
-  { key: 'b', label: 'B', max: 255, value: 230, track: 'linear-gradient(90deg,#000,#00f)' },
-  { key: 'size', label: '크기', max: 100, value: 50, track: '#e9dde5' },
-  { key: 'bump', label: '울퉁불퉁', max: 100, value: 40, track: '#e9dde5' },
-];
+// 《기분 조약돌》 panel: one slider per emotion (each emotion has its own colour), then
+// make today's pebble (once a day). The panel only asks the store; the 3D show listens
+// to the store's 'pebbleMade' event (see game.js).
+import { EMOTIONS } from './store.js';
 
 export class PebblePanel {
   constructor(root, store) {
@@ -16,9 +10,9 @@ export class PebblePanel {
     this.el.id = 'mlg-pebble';
     this.el.className = 'mlg-card';
     this.el.innerHTML = `<div class="mlg-head"><b>기분 조약돌</b><small>하루 1회</small></div>
-      <div class="mlg-sub">오늘 기분은 어떤 색인가요?</div>
-      ${SLIDERS.map((s) => `<label class="mlg-slider"><span>${s.label}</span>
-        <input type="range" min="0" max="${s.max}" value="${s.value}" data-k="${s.key}" style="--track:${s.track}"></label>`).join('')}
+      <div class="mlg-sub">오늘 어떤 마음이 얼마나 있었나요? 없으면 0이어도 괜찮아요.</div>
+      ${EMOTIONS.map((e) => `<label class="mlg-slider"><span><i style="background:${e.color}"></i>${e.name}</span>
+        <input type="range" min="0" max="100" value="0" data-k="${e.key}" style="--track:linear-gradient(90deg,#f3ecef,${e.color})"></label>`).join('')}
       <div class="mlg-pebble-row"><span class="mlg-swatch"></span><button class="mlg-primary">조약돌 만들기</button></div>
       <div class="mlg-sub mlg-pebble-note"></div>`;
     root.append(this.el);
@@ -27,27 +21,27 @@ export class PebblePanel {
     this.button = this.el.querySelector('button');
     this.note = this.el.querySelector('.mlg-pebble-note');
     this.el.addEventListener('input', () => this.preview());
-    this.button.onclick = () => {
-      this.button.blur();
-      const v = this.values();
-      this.onMake?.({ color: [v.r, v.g, v.b], size: v.size / 100, bump: v.bump / 100 });
-    };
+    this.button.onclick = () => { this.button.blur(); this.onMake?.(this.values()); };
     store.on('pebbleMade', () => this.refresh());
-    this.preview();
     this.refresh();
   }
   values() { return Object.fromEntries(Object.entries(this.inputs).map(([k, i]) => [k, Number(i.value)])); }
-  preview() { const v = this.values(); this.swatch.style.background = `rgb(${v.r},${v.g},${v.b})`; }
+  // the same stacked bands as the pebble, bottom to top, as a CSS gradient
+  preview(moods = this.values()) {
+    const items = EMOTIONS.map((e) => ({ e, v: moods[e.key] ?? 0 })).filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 4);
+    if (!items.length) { this.swatch.style.background = '#d8cbb8'; return; }
+    const sum = items.reduce((a, x) => a + x.v, 0);
+    let acc = 0;
+    const stops = items.map((x) => { const a = acc; acc += (x.v / sum) * 100; return `${x.e.color} ${a}% ${acc}%`; });
+    this.swatch.style.background = `linear-gradient(0deg, ${stops.join(', ')})`;
+  }
   refresh() {
     const done = this.store.pebbleToday;
     this.button.disabled = !!done;
     for (const i of Object.values(this.inputs)) i.disabled = !!done;
     this.note.textContent = done ? '오늘의 조약돌을 만들었어요. 내일 또 만들어요.' : '';
-    if (done) {
-      const [r, g, b] = done.color;
-      this.inputs.r.value = r; this.inputs.g.value = g; this.inputs.b.value = b;
-      this.preview();
-    }
+    if (done?.moods) for (const [k, i] of Object.entries(this.inputs)) i.value = done.moods[k] ?? 0;
+    this.preview();
   }
   set visible(v) { this.el.style.display = v ? '' : 'none'; }
 }
