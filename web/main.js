@@ -4,6 +4,7 @@
 // then open http://localhost:8000/web/
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { Stage } from './growth/stage.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
@@ -78,7 +79,7 @@ function loadGLB(rel) {
   return cache.get(rel);
 }
 
-async function place(desc) {
+async function place(desc, parent = world) {
   const gltf = await loadGLB(desc.model);
   const kit = desc.model.split('/')[0];
   // SkeletonUtils.clone also copies bones, so skinned characters can be instanced
@@ -93,11 +94,11 @@ async function place(desc) {
   obj.position.set(...(desc.pos ?? [0, 0, 0]));
   obj.rotation.y = THREE.MathUtils.degToRad(desc.rotY ?? 0);
   obj.scale.setScalar((desc.scale ?? 1) * (data.kitScale[kit] ?? 1));
-  world.add(obj);
+  parent.add(obj);
   return { obj, clips: gltf.animations };
 }
 
-const props = await Promise.all(data.props.map(place));
+const props = await Promise.all(data.props.map((d) => place(d)));
 // world-space AABBs (rest pose): picking, and ground-plane colliders (see physics.js)
 for (const p of props) { p.obj.updateMatrixWorld(true); p.box = new THREE.Box3().setFromObject(p.obj); }
 const colliders = props.map((p) => makeCollider(p.obj.name, p.box, p.obj.position)).filter(Boolean);
@@ -109,6 +110,9 @@ const built = buildPlatforms(playground, scene);
 colliders.push(...built.colliders);
 const homeAt = new THREE.Vector3(...(data.areas?.home?.pos ?? [0, 0, 0])).setY(0);
 for (const m of [...built.group.children]) if (m.position.clone().setY(0).distanceTo(homeAt) > 1) world.attach(m);   // the home floor stays
+const homeFloor = built.group.children.filter((m) => m.position.clone().setY(0).distanceTo(homeAt) <= 1);
+// in the lobby the square floor gives way to a dressed round island (growth/stage.js)
+const stage = new Stage(scene, homeAt, data.areas.home.pos[1], place);
 
 // the pack's human Player is replaced by the creature (same interface: pos, obj, update, throw, wave)
 const player = new Creature(colliders, { pivot: params.get('pivot') ?? 'feet' });
@@ -232,6 +236,8 @@ fadeEl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer
 document.body.append(fadeEl);
 function setLobby(on) {
   world.visible = !on;
+  stage.visible = on;
+  for (const m of homeFloor) m.visible = !on;
   lobbyView = on;
   applyViewOffset();
   scene.background = on ? lobbyBg : sky;
@@ -330,12 +336,14 @@ travel.onDepart.push((name) => {
 });
 // level-up show: the camera comes closer and looks up a little, then goes back
 growth.show.onStart.push(() => { walkTarget = null; camGoal = [cam.yaw, 0.22, 5.5]; });
-growth.show.onEnd.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
+// after a show the camera goes back to the view of the area it is in
+const areaView = () => { const a = data.areas[travel.where] ?? {}; return [cam.yaw, a.pitch ?? 0.35, a.dist ?? 9]; };
+growth.show.onEnd.push(() => { camGoal = areaView(); });
 // the same for a pebble being made
 growth.forge.onStart.push(() => { walkTarget = null; camGoal = [cam.yaw, 0.3, 5.5]; });
-growth.forge.onDone.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
+growth.forge.onDone.push(() => { camGoal = areaView(); });
 growth.hatch.onStart.push(() => { camGoal = [cam.yaw, 0.25, 5]; });
-growth.hatch.onEnd.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
+growth.hatch.onEnd.push(() => { camGoal = areaView(); });
 function easeCamera(dt) {
   if (camGoal) {
     const k = 1 - Math.exp(-2.5 * dt);
@@ -363,6 +371,7 @@ function step(dt) {
     if (stuck > 0.6) walkTarget = null;
   }
   growth.update(dt);
+  stage.update(dt);
   easeCamera(dt);
   marker.visible = walkTarget !== null;
   if (walkTarget) marker.position.copy(walkTarget).setY(0.02);

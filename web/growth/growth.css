@@ -103,3 +103,10 @@
 body.lobby #mlg-travel { right: auto; left: 24px; bottom: 24px; align-items: flex-start; }
 body.lobby #mlg-travel button { font-size: 17px; padding: 12px 22px; }
 body.lobby #mlg-toasts { left: 28%; }
+/* lobby: bigger text, buttons and inputs (the pane is a reading area, not a HUD) */
+#mlg-lobby { width: min(46vw, 580px); }
+#mlg-lobby .mlg-tabs button { font-size: 18px; padding: 18px 6px; }
+#mlg-lobby .mlg-pane { zoom: 1.35; padding: 14px 16px; }
+#mlg-lobby-title { font-size: 30px; }
+#mlg-lobby-title .mlg-lv { font-size: 18px; }
+body.lobby #mlg-travel button { font-size: 20px; padding: 14px 26px; }
