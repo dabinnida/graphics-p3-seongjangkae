@@ -36,8 +36,11 @@ export class Creature {
     this.obj = new THREE.Group();
     this.obj.name = 'creature';
 
+    // lift: an extra node for shows (level-up float and spin) that physics never touches
+    this.lift = new THREE.Group();
+    this.obj.add(this.lift);
     this.squashNode = new THREE.Group();
-    this.obj.add(this.squashNode);
+    this.lift.add(this.squashNode);
     // c = the feet (origin of the creature). '?pivot=center' scales about the body centre
     // instead, to show why the pivot matters (the feet then sink into the ground)
     this.squash = new Squash(this.squashNode, new THREE.Vector3(0, pivot === 'center' ? BODY_Y0 : 0, 0));
@@ -84,6 +87,9 @@ export class Creature {
     this.glow = 0; this.glowTarget = 0;
     this.bite = null;          // food flying into the mouth while eating
     this.puffT = 0;
+    this.flash = 0;            // white body flash (level-up reveal), fades out
+    this.squashOverride = null;   // a show can set the squash target directly
+    this.growDuration = 1.3;   // s the GROW state keeps the controls paused
     this.scene = null;         // set by game.js, needed for the flying bite
     this.state = 'IDLE';
     this.stateTime = 0;
@@ -117,10 +123,16 @@ export class Creature {
   // a new level: abilities change now, the body grows over about a second
   setLevel(level, animate = false) {
     this.maxJumps = level.jumps;
-    this.growTarget = { legs: level.lv >= 2 ? 1 : 0, wings: level.lv >= 3 ? 1 : 0 };
-    if (!animate) { this.legGrow = this.growTarget.legs; this.wingGrow = this.growTarget.wings; return; }
+    const target = { legs: level.lv >= 2 ? 1 : 0, wings: level.lv >= 3 ? 1 : 0 };
+    if (!animate) { this.growTarget = target; this.legGrow = target.legs; this.wingGrow = target.wings; return; }
+    this.pendingGrow = target;          // levelup.js calls revealGrow() at the right moment
     this.setState('GROW');
     this.busy = true;
+  }
+  revealGrow() {
+    if (this.pendingGrow) this.growTarget = this.pendingGrow;
+    this.pendingGrow = null;
+    this.puffT = 0.35;                  // a little "pop"
   }
 
   // show the equipped looks; the one named in `grow` pops in with an animation
@@ -218,7 +230,7 @@ export class Creature {
     this.jumpBuffer -= dt;
     this.motion.step(dt);
     if (this.busy) {
-      if (this.stateTime > (this.state === 'GROW' ? 1.3 : 1.6)) { this.busy = false; this.setState('IDLE'); }
+      if (this.stateTime > (this.state === 'GROW' ? this.growDuration : 1.6)) { this.busy = false; this.setState('IDLE'); }
     } else if (this.state === 'CROUCH') {
       if (this.stateTime >= Creature.CROUCH_TIME) this.launch();
     } else if (!this.motion.grounded) {
@@ -291,9 +303,13 @@ export class Creature {
     // skin glow: the emissive colour is a linear interpolation from black to warm gold
     this.glow += (this.glowTarget - this.glow) * (1 - Math.exp(-3 * dt));
     this.bodyParts.material.emissive.setRGB(0, 0, 0).lerp(GLOW, this.glow);
+    if (this.flash > 0) {                           // level-up flash: add white, fading out
+      this.flash = Math.max(0, this.flash - dt * 2.5);
+      this.bodyParts.material.emissive.addScalar(0.45 * this.flash);
+    }
 
     // squash & stretch target from the state, then the spring
-    this.squash.target = squashTarget(this.state, { vy: this.motion.vy, impact: this.landImpact ?? 0, t: this.t, stateTime: this.stateTime });
+    this.squash.target = this.squashOverride ?? squashTarget(this.state, { vy: this.motion.vy, impact: this.landImpact ?? 0, t: this.t, stateTime: this.stateTime });
     this.squash.update(dt, this.t);
 
     // "not yet" wiggle when Space is pressed before the jump is learned

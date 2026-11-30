@@ -6,6 +6,7 @@ import { GrowthUI, josa } from './ui.js';
 import { FoodField } from './foods.js';
 import { FOODS, LOOK_NAME, loadState, saveState, clearSave } from './store.js';
 import { Sparkles } from './effects.js';
+import { LevelUpShow } from './levelup.js';
 
 export function setupGrowth({ scene, player, sound, params, playground, travel = null }) {
   // ?reset starts over (for demos); otherwise continue from the last visit
@@ -65,12 +66,14 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     sound.play('goal');
     sparkles.burst(at(0.6), { count: 8, color: '#ffb3c9', speed: 1.2, up: 2 });
   });
+  // level up: a short show (levelup.js), then the new ability is explained
+  const show = new LevelUpShow(scene, player, sparkles);
   store.on('levelUp', ({ to }) => {
     player.setLevel(to, true);
-    sparkles.burst(at(0.5), { count: 26 });
+    show.play();
     sound.play('levelup');
     const how = to.jumps === 1 ? 'Space로 뛰어 보세요' : '공중에서 Space를 한 번 더 누르세요';
-    setTimeout(() => ui.toast(`${to.ability}를 배웠어요! ${how}`, 'big'), 700);
+    setTimeout(() => ui.toast(`Lv.${to.lv} ${to.ability}를 배웠어요! ${how}`, 'big'), 2300);
   });
 
   // Space before the jump is learned: say why, kindly, not too often
@@ -95,7 +98,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   return {
-    store, ui, sparkles, foods,
-    update(dt) { sparkles.update(dt); foods.update(dt, player.pos); },
+    store, ui, sparkles, foods, show,
+    update(dt) { show.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }

@@ -283,6 +283,9 @@ travel.onDepart.push((name) => {
   walkTarget = null;
   camGoal = [THREE.MathUtils.degToRad(data.areas[name].yaw), 0.35, 9];
 });
+// level-up show: the camera comes closer and looks up a little, then goes back
+growth.show.onStart.push(() => { walkTarget = null; camGoal = [cam.yaw, 0.22, 5.5]; });
+growth.show.onEnd.push(() => { camGoal = [cam.yaw, 0.35, 9]; });
 function easeCamera(dt) {
   if (camGoal) {
     const k = 1 - Math.exp(-2.5 * dt);
