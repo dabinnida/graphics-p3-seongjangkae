@@ -176,6 +176,7 @@ function select(obj) {
 // pick the nearest object under the mouse; if it is the ground, walk there
 function click(mx, my) {
   const ray = mouseRay(mx, my, innerWidth, innerHeight, camera);
+  if (growth.pick(ray)) return;                 // a pebble in the pond, taken out to look at
   let best = null, bestT = Infinity;
   const pickable = props;
   for (const it of pickable) {

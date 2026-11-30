@@ -10,6 +10,7 @@ import { LevelUpShow } from './levelup.js';
 import { PebbleForge, makePebbleMesh, pebbleRadius } from './pebble.js';
 import { Pond } from './pond.js';
 import { Hatch } from './hatch.js';
+import { EMOTIONS } from './store.js';
 import { PebblePanel } from './pebbleui.js';
 
 export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null, world = {}, worldGroup = scene }) {
@@ -107,6 +108,37 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     pond.onSplash.push(() => sound.play('land', pond.center.clone()));
     pond.onSettled.push((p) => { store.pebbleToPond(p.date); ui.toast('조약돌이 연못에 가라앉았어요', 'big'); });
   }
+  // taking a pebble out of the pond to look back at that day
+  const memory = document.createElement('div');
+  memory.id = 'mlg-memory';
+  memory.className = 'mlg-card';
+  memory.style.display = 'none';
+  ui.root.append(memory);
+  const showMemory = (date) => {
+    const p = store.state.pebbles.find((x) => x.date === date);
+    const [, mo, d] = date.split('-').map(Number);
+    const rows = EMOTIONS.filter((e) => p?.moods?.[e.key]).sort((a, b) => p.moods[b.key] - p.moods[a.key])
+      .map((e) => `<div class="mlg-mem-row"><span>${e.name}</span><i style="width:${p.moods[e.key]}%;background:${e.color}"></i></div>`).join('');
+    memory.innerHTML = `<b>${mo}월 ${d}일의 조약돌</b><div class="mlg-sub">그날 이런 마음이 있었어요</div>${rows || '<div class="mlg-sub">조용한 하루였어요</div>'}
+      <button class="mlg-primary">연못에 돌려놓기</button>`;
+    memory.querySelector('button').onclick = (e) => { e.target.blur(); pond.release(); memory.style.display = 'none'; };
+    memory.style.display = '';
+  };
+  const pick = (ray) => {
+    if (!pond || travel?.where !== 'pond' || travel.active) return false;
+    const date = pond.pick(ray);
+    if (!date) return false;
+    const toCam = camera.position.clone().sub(pond.center).setY(0).normalize();
+    pond.hold(date, pond.center.clone().addScaledVector(toCam, pond.r * 0.7).setY(1.7));
+    sound.play('collect');
+    showMemory(date);
+    return true;
+  };
+  travel?.onDepart.push(() => { if (pond?.held) { pond.release(); memory.style.display = 'none'; } });
+  travel?.onArrive.push((name) => {
+    if (name === 'pond' && store.state.pebbles.some((p) => p.inPond)) setTimeout(() => ui.toast('연못 속 조약돌을 클릭하면 그날을 꺼내 볼 수 있어요'), 1800);
+  });
+
   // carried pebbles slide onto the head (local position lerp)
   const carryUpdate = (dt) => {
     for (const m of homePebbles.values()) {
@@ -204,7 +236,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   return {
-    store, ui, sparkles, foods, show, forge, pond, hatch,
+    store, ui, sparkles, foods, show, forge, pond, hatch, pick,
     update(dt) { hatch.update(dt); show.update(dt); forge.update(dt); carryUpdate(dt); pond?.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }

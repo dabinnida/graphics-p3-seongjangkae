@@ -14,6 +14,7 @@
 //      rocking a little, until it rests on the bottom.
 import * as THREE from 'three';
 import { makePebbleMesh, pebbleRadius } from './pebble.js';
+import { deCasteljau } from './bezier.js';
 
 const WATER_Y = 0.32;       // m, water surface height
 const BED_Y = 0.02;         // pond bottom
@@ -65,6 +66,7 @@ export class Pond {
     this.t = 0;
     this.onSplash = [];       // f(pebble)
     this.onSettled = [];      // f(pebble)
+    this.held = null;         // a pebble taken out to look at: { date, mesh, from, t, dir }
   }
 
   // a disc made of concentric rings (CircleGeometry has only one ring)
@@ -118,8 +120,47 @@ export class Pond {
     this.flying.push({ pebble, mesh, v, phase: 'air', spin: new THREE.Vector3(3, 5, 2), rest: this.restY(pebble) });
   }
 
+  // ---- taking a pebble out to look at it again (and putting it back)
+  // which resting pebble does this ray hit? (exact triangles, THREE.Raycaster)
+  pick(ray) {
+    if (this.held) return null;
+    const rc = new THREE.Raycaster(ray.origin, ray.direction);
+    const resting = [...this.meshes.entries()].filter(([, m]) => !this.flying.some((f) => f.mesh === m));
+    const hits = rc.intersectObjects(resting.map(([, m]) => m), false);
+    if (!hits.length) return null;
+    return resting.find(([, m]) => m === hits[0].object)[0];
+  }
+  // lift it out along a Bezier curve P0 (rest) -> P1 (straight above) -> P2 (in front of the viewer)
+  hold(date, viewPoint) {
+    const m = this.meshes.get(date);
+    if (!m || this.held) return false;
+    const p0 = m.position.clone(), p2 = viewPoint.clone();
+    const p1 = p0.clone().setY(Math.max(p0.y, p2.y) + 1.0);
+    this.held = { date, mesh: m, pts: [p0, p1, p2], t: 0, dir: 1, rot0: m.rotation.y };
+    this.splashes.push({ x: p0.x - this.center.x, z: p0.z - this.center.z, age: 0 });
+    return true;
+  }
+  release() { if (this.held && this.held.dir === 1 && this.held.t >= 1) this.held.dir = -1; }
+
   update(dt) {
     this.t += dt;
+    if (this.held) {                                  // out: 0 -> 1, held, back: 1 -> 0
+      const h = this.held, m = h.mesh;
+      h.t = Math.min(1, Math.max(0, h.t + h.dir * dt / 1.0));
+      const u = h.t * h.t * (3 - 2 * h.t);
+      m.position.copy(deCasteljau(h.pts, u));
+      m.rotation.y += dt * (0.6 + 2 * (1 - u));
+      m.rotation.x = 0.5 * u;                          // tip it toward the viewer
+      m.scale.setScalar(1 + 0.7 * u);                  // and bring it closer
+      if (h.t >= 1) m.position.y += 0.04 * Math.sin(this.t * 2);
+      if (h.dir === -1 && h.t <= 0) {
+        m.rotation.x = 0;
+        m.scale.setScalar(1);
+        this.splashes.push({ x: h.pts[0].x - this.center.x, z: h.pts[0].z - this.center.z, age: 0 });
+        this.held = null;
+        for (const f of this.onReturned ?? []) f();
+      }
+    }
     // pebbles: air -> splash -> sink -> rest
     for (const f of this.flying) {
       const m = f.mesh;
