@@ -48,6 +48,17 @@ export class Pond {
     this.base = this.water.geometry.attributes.position.array.slice();
     this.group.add(bed, rim, this.water);
 
+    // lily pads: thin discs with a notch, floating on the same wave function as the water
+    this.lilies = [];
+    const padMat = new THREE.MeshStandardMaterial({ color: '#5fae5a', roughness: 0.7, side: THREE.DoubleSide });
+    for (const [x, z, s] of [[-1.6, 0.9, 1], [1.5, -1.2, 0.8], [0.9, 1.7, 0.7], [-1.0, -1.7, 0.9]]) {
+      const pad = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * s, 0.28 * s, 0.02, 24, 1, false, 0.3, Math.PI * 2 - 0.6), padMat);
+      pad.position.set(x, WATER_Y, z);
+      pad.rotation.y = x * 2 + z;
+      pad.castShadow = true;
+      this.group.add(pad);
+      this.lilies.push(pad);
+    }
     this.splashes = [];       // { x, z, age }
     this.flying = [];         // pebbles on their way in
     this.meshes = new Map();  // date -> mesh
@@ -141,17 +152,26 @@ export class Pond {
     const pos = this.water.geometry.attributes.position, a = pos.array, b = this.base;
     for (const s of this.splashes) s.age += dt;
     this.splashes = this.splashes.filter((s) => s.age < 3.5);
-    for (let i = 0; i < a.length; i += 3) {
-      const x = b[i], z = b[i + 2];
-      let y = 0.012 * Math.sin(x * 2.1 + this.t * 1.3) + 0.01 * Math.sin(z * 2.7 - this.t * 1.1);
-      for (const s of this.splashes) {
-        const r = Math.hypot(x - s.x, z - s.z), front = 1.4 * s.age;     // c = 1.4 m/s
-        if (r < front) y += 0.07 * Math.exp(-s.age / 1.0) * Math.exp(-(front - r) * 0.8) * Math.sin(9 * r - 12 * s.age);
-      }
-      if (x * x + z * z > (this.r - 0.05) ** 2) y = 0;                  // the rim holds the edge still
-      a[i + 1] = y;
-    }
+    for (let i = 0; i < a.length; i += 3) a[i + 1] = this.height(b[i], b[i + 2]);
     pos.needsUpdate = true;
     this.water.geometry.computeVertexNormals();
+    // lily pads ride the same surface: height at their centre, tilt from the slope
+    for (const p of this.lilies) {
+      const x = p.position.x, z = p.position.z, e = 0.05;
+      p.position.y = WATER_Y + this.height(x, z) + 0.01;
+      p.rotation.x = -(this.height(x, z + e) - this.height(x, z - e)) / (2 * e);
+      p.rotation.z = (this.height(x + e, z) - this.height(x - e, z)) / (2 * e);
+    }
+  }
+
+  // water height at (x, z) in pond space: ambient waves plus every splash ring
+  height(x, z) {
+    let y = 0.012 * Math.sin(x * 2.1 + this.t * 1.3) + 0.01 * Math.sin(z * 2.7 - this.t * 1.1);
+    for (const s of this.splashes) {
+      const r = Math.hypot(x - s.x, z - s.z), front = 1.4 * s.age;     // c = 1.4 m/s
+      if (r < front) y += 0.07 * Math.exp(-s.age / 1.0) * Math.exp(-(front - r) * 0.8) * Math.sin(9 * r - 12 * s.age);
+    }
+    if (x * x + z * z > (this.r - 0.05) ** 2) y = 0;                  // the rim holds the edge still
+    return y;
   }
 }

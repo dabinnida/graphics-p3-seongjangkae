@@ -370,6 +370,69 @@
     -7.8
    ],
    "rotY": 30
+  },
+  {
+   "model": "nature-kit/stump_roundDetailed.glb",
+   "pos": [
+    -0.6,
+    0,
+    -5.0
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_yellowA.glb",
+   "pos": [
+    4.9,
+    0,
+    -5.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_redB.glb",
+   "pos": [
+    -0.4,
+    0,
+    -7.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/grass_large.glb",
+   "pos": [
+    5.4,
+    0,
+    -8.8
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/campfire_stones.glb",
+   "pos": [
+    -4.0,
+    0,
+    13.4
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/tent_smallOpen.glb",
+   "pos": [
+    -1.5,
+    0,
+    14.6
+   ],
+   "rotY": 200
+  },
+  {
+   "model": "nature-kit/sign.glb",
+   "pos": [
+    -0.6,
+    0,
+    4.6
+   ],
+   "rotY": 120
   }
  ],
  "pond": {
