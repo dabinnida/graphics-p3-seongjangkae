@@ -1,0 +1,157 @@
+// 기분 연못: every day's pebble ends up on the bottom of this pond.
+//
+// Water surface: a disc mesh whose vertices are moved every frame (vertex animation).
+//   y(x, z, t) = ambient waves (two small sines)
+//              + sum over splashes  A e^(-age/tau) sin(k r - w age)   for r < c * age
+// where r is the distance to the splash point: a ring that spreads at speed c and dies out.
+//
+// A pebble goes in like this:
+//   1. thrown from above the creature's head on a ballistic arc
+//      p(t) = p0 + v0 t + g t^2 / 2, with v0 chosen so it hits the slot after T seconds:
+//      v0 = (p1 - p0) / T - g T / 2
+//   2. splash: a ripple ring, droplets (sparkles)
+//   3. sinks: semi-implicit Euler with drag, so it reaches a slow terminal speed,
+//      rocking a little, until it rests on the bottom.
+import * as THREE from 'three';
+import { makePebbleMesh, pebbleRadius } from './pebble.js';
+
+const WATER_Y = 0.32;       // m, water surface height
+const BED_Y = 0.02;         // pond bottom
+const G = new THREE.Vector3(0, -12, 0);
+
+export class Pond {
+  constructor(scene, { pos, r }, sparkles) {
+    this.scene = scene;
+    this.sparkles = sparkles;
+    this.center = new THREE.Vector3(pos[0], 0, pos[2]);
+    this.r = r;
+    this.group = new THREE.Group();
+    this.group.position.copy(this.center);
+    scene.add(this.group);
+
+    // basin and stone rim
+    const bed = new THREE.Mesh(new THREE.CircleGeometry(r, 64), new THREE.MeshStandardMaterial({ color: '#4e7f8f', roughness: 0.9 }));
+    bed.rotation.x = -Math.PI / 2;
+    bed.position.y = 0.005;
+    bed.receiveShadow = true;
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(r + 0.05, 0.22, 12, 64), new THREE.MeshStandardMaterial({ color: '#c9c1b4', roughness: 0.85 }));
+    rim.rotation.x = Math.PI / 2;
+    rim.position.y = 0.12;
+    rim.scale.z = 0.8;
+    rim.castShadow = rim.receiveShadow = true;
+
+    // water: a disc with many rings of vertices, so the waves have something to move
+    this.water = new THREE.Mesh(this.ringDisc(r), new THREE.MeshStandardMaterial({
+      color: '#8fd3f0', transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.1, depthWrite: false }));
+    this.water.position.y = WATER_Y;
+    this.water.renderOrder = 2;
+    this.base = this.water.geometry.attributes.position.array.slice();
+    this.group.add(bed, rim, this.water);
+
+    this.splashes = [];       // { x, z, age }
+    this.flying = [];         // pebbles on their way in
+    this.meshes = new Map();  // date -> mesh
+    this.t = 0;
+    this.onSplash = [];       // f(pebble)
+    this.onSettled = [];      // f(pebble)
+  }
+
+  // a disc made of concentric rings (CircleGeometry has only one ring)
+  ringDisc(r, rings = 28, seg = 72) {
+    const pos = [0, 0, 0], idx = [];
+    for (let i = 1; i <= rings; i++) {
+      const rr = (r * i) / rings;
+      for (let j = 0; j < seg; j++) { const a = (j / seg) * Math.PI * 2; pos.push(Math.cos(a) * rr, 0, Math.sin(a) * rr); }
+    }
+    const at = (i, j) => 1 + (i - 1) * seg + (j % seg);
+    for (let j = 0; j < seg; j++) idx.push(0, at(1, j + 1), at(1, j));
+    for (let i = 1; i < rings; i++) {
+      for (let j = 0; j < seg; j++) {
+        const a = at(i, j), b = at(i, j + 1), c = at(i + 1, j), d = at(i + 1, j + 1);
+        idx.push(a, b, d, a, d, c);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  // where the i-th pebble rests: a sunflower spiral (golden angle) inside the pond
+  slot(i) {
+    const a = i * 2.39996, rr = Math.min(this.r - 0.5, 0.3 + 0.55 * Math.sqrt(i));
+    return this.center.clone().add(new THREE.Vector3(Math.cos(a) * rr, 0, Math.sin(a) * rr));
+  }
+
+  restY(p) { return BED_Y + pebbleRadius(p) * 0.4; }
+
+  // pebbles already in the pond (loading a save): put them straight on the bottom
+  place(pebble, i) {
+    const m = makePebbleMesh(pebble);
+    const s = this.slot(i);
+    m.position.set(s.x, this.restY(pebble), s.z);
+    m.rotation.y = i * 1.3;
+    this.scene.add(m);
+    this.meshes.set(pebble.date, m);
+  }
+
+  // throw a pebble in from `from` (world point); i = its slot
+  throwIn(pebble, mesh, from, i) {
+    const p1 = this.slot(i).setY(WATER_Y);
+    const T = 0.85;
+    const v = p1.clone().sub(from).divideScalar(T).addScaledVector(G, -T / 2);   // v0 = (p1 - p0)/T - g T/2
+    mesh.position.copy(from);
+    if (!mesh.parent) this.scene.add(mesh);
+    this.meshes.set(pebble.date, mesh);
+    this.flying.push({ pebble, mesh, v, phase: 'air', spin: new THREE.Vector3(3, 5, 2), rest: this.restY(pebble) });
+  }
+
+  update(dt) {
+    this.t += dt;
+    // pebbles: air -> splash -> sink -> rest
+    for (const f of this.flying) {
+      const m = f.mesh;
+      if (f.phase === 'air') {
+        f.v.addScaledVector(G, dt);                   // semi-implicit Euler
+        m.position.addScaledVector(f.v, dt);
+        m.rotation.x += f.spin.x * dt; m.rotation.y += f.spin.y * dt;
+        if (m.position.y <= WATER_Y) {
+          f.phase = 'sink';
+          f.v.set(0, f.v.y * 0.25, 0);                // the water takes most of the speed
+          this.splashes.push({ x: m.position.x - this.center.x, z: m.position.z - this.center.z, age: 0 });
+          this.sparkles.burst(m.position.clone().setY(WATER_Y + 0.05), { count: 16, color: '#d6f3ff', speed: 1.6, up: 3 });
+          for (const g of this.onSplash) g(f.pebble);
+        }
+      } else if (f.phase === 'sink') {
+        f.v.y += (-3 - 4 * f.v.y) * dt;               // weight minus drag: terminal speed 0.75 m/s
+        m.position.y += f.v.y * dt;
+        m.rotation.x *= 1 - 2 * dt; m.rotation.z = 0.15 * Math.sin(this.t * 5) * Math.max(0, m.position.y - f.rest);
+        if (m.position.y <= f.rest) {
+          m.position.y = f.rest;
+          m.rotation.x = m.rotation.z = 0;
+          f.phase = 'done';
+          for (const g of this.onSettled) g(f.pebble);
+        }
+      }
+    }
+    this.flying = this.flying.filter((f) => f.phase !== 'done');
+
+    // water surface
+    const pos = this.water.geometry.attributes.position, a = pos.array, b = this.base;
+    for (const s of this.splashes) s.age += dt;
+    this.splashes = this.splashes.filter((s) => s.age < 3.5);
+    for (let i = 0; i < a.length; i += 3) {
+      const x = b[i], z = b[i + 2];
+      let y = 0.012 * Math.sin(x * 2.1 + this.t * 1.3) + 0.01 * Math.sin(z * 2.7 - this.t * 1.1);
+      for (const s of this.splashes) {
+        const r = Math.hypot(x - s.x, z - s.z), front = 1.4 * s.age;     // c = 1.4 m/s
+        if (r < front) y += 0.07 * Math.exp(-s.age / 1.0) * Math.exp(-(front - r) * 0.8) * Math.sin(9 * r - 12 * s.age);
+      }
+      if (x * x + z * z > (this.r - 0.05) ** 2) y = 0;                  // the rim holds the edge still
+      a[i + 1] = y;
+    }
+    pos.needsUpdate = true;
+    this.water.geometry.computeVertexNormals();
+  }
+}

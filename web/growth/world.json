@@ -49,6 +49,17 @@
    ],
    "yaw": 55,
    "label": "맵"
+  },
+  "pond": {
+   "pos": [
+    2.0,
+    0,
+    -2.4
+   ],
+   "yaw": 0,
+   "label": "기분 연못",
+   "pitch": 0.62,
+   "dist": 7.5
   }
  },
  "props": [
@@ -312,6 +323,59 @@
     4.2
    ],
    "rotY": -10
+  },
+  {
+   "model": "nature-kit/plant_bushLarge.glb",
+   "pos": [
+    -1.4,
+    0,
+    -8.6
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/tree_pineRoundB.glb",
+   "pos": [
+    5.8,
+    0,
+    -10.2
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/flower_purpleC.glb",
+   "pos": [
+    5.4,
+    0,
+    -4.2
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/grass_leafs.glb",
+   "pos": [
+    -1.2,
+    0,
+    -4.4
+   ],
+   "rotY": 0
+  },
+  {
+   "model": "nature-kit/rock_smallB.glb",
+   "pos": [
+    4.9,
+    0,
+    -7.8
+   ],
+   "rotY": 30
   }
- ]
+ ],
+ "pond": {
+  "pos": [
+   2.0,
+   0,
+   -6.4
+  ],
+  "r": 2.8
+ }
 }

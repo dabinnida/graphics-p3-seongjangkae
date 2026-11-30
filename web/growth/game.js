@@ -7,10 +7,11 @@ import { FoodField } from './foods.js';
 import { FOODS, LOOK_NAME, loadState, saveState, clearSave } from './store.js';
 import { Sparkles } from './effects.js';
 import { LevelUpShow } from './levelup.js';
-import { PebbleForge } from './pebble.js';
+import { PebbleForge, makePebbleMesh, pebbleRadius } from './pebble.js';
+import { Pond } from './pond.js';
 import { PebblePanel } from './pebbleui.js';
 
-export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null }) {
+export function setupGrowth({ scene, player, sound, params, playground, travel = null, camera = null, world = {} }) {
   // ?reset starts over (for demos); otherwise continue from the last visit
   if (params.has('reset')) clearSave();
   const store = new Store(loadState());
@@ -19,20 +20,28 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   const sparkles = new Sparkles(scene);
   const at = (h) => player.pos.clone().add(new THREE.Vector3(0, h, 0));
 
-  // home <-> map button (the leap itself is in travel.js)
+  // area buttons: one for every other area (the leap itself is in travel.js)
   if (travel) {
-    const btn = document.createElement('button');
-    btn.id = 'mlg-travel';
-    btn.className = 'mlg-primary';
-    const label = () => (travel.where === 'home' ? '맵으로 이동 →' : '← 홈으로');
-    btn.textContent = label();
-    btn.onclick = () => {
-      btn.blur();
-      if (!travel.go(travel.where === 'home' ? 'map' : 'home')) ui.toast('땅에 가만히 서 있을 때 이동할 수 있어요');
+    const bar = document.createElement('div');
+    bar.id = 'mlg-travel';
+    ui.root.append(bar);
+    const draw = () => {
+      bar.innerHTML = '';
+      for (const [name, a] of Object.entries(travel.areas)) {
+        if (name === travel.where) continue;
+        const b = document.createElement('button');
+        b.className = 'mlg-primary';
+        b.textContent = `${a.label}으로 →`;
+        b.onclick = () => {
+          b.blur();
+          if (!travel.go(name)) ui.toast('땅에 가만히 서 있을 때 이동할 수 있어요');
+        };
+        bar.append(b);
+      }
     };
-    travel.onDepart.push(() => { btn.disabled = true; sound.play('jump2'); });
-    travel.onArrive.push(() => { btn.disabled = false; btn.textContent = label(); });
-    ui.root.append(btn);
+    travel.onDepart.push(() => { bar.querySelectorAll('button').forEach((b) => { b.disabled = true; }); sound.play('jump2'); });
+    travel.onArrive.push(draw);
+    draw();
   }
 
   // mood pebble: the panel asks, the store records, the forge shows it being made
@@ -51,7 +60,61 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     forge.play(pebble, at, player.pos.y);
     sound.play('collect');
   });
-  forge.onDone.push(() => { sound.play('land'); ui.toast('오늘의 조약돌이 생겼어요', 'big'); });
+  forge.onDone.push((pebble, mesh) => {
+    sound.play('land');
+    homePebbles.set(pebble.date, mesh);
+    ui.toast('오늘의 조약돌이 생겼어요. 기분 연못에 가져다 놓아요', 'big');
+  });
+
+  // the pond: pebbles already there are placed at once; new ones are carried there
+  const pond = world.pond ? new Pond(scene, world.pond, sparkles) : null;
+  const homePebbles = new Map();                     // date -> mesh, made but not in the pond yet
+  if (pond) {
+    player.motion.colliders.push({ type: 'circle', c: [world.pond.pos[0], world.pond.pos[2]], r: world.pond.r + 0.2, height: 0.5, name: 'pond' });
+    const home = world.areas?.home?.pos ?? [0, 0, 0];
+    store.state.pebbles.forEach((p, i) => {
+      if (p.inPond) { pond.place(p, i); return; }
+      const m = makePebbleMesh(p);                   // made earlier but not taken to the pond yet
+      m.position.set(home[0] + 1.3, home[1] + pebbleRadius(p) * 0.45, home[2] + 1.1);
+      scene.add(m);
+      homePebbles.set(p.date, m);
+    });
+    // leaving home with pebbles: the creature carries them on its head
+    travel?.onDepart.push(() => {
+      if (travel.where !== 'home') return;
+      for (const m of homePebbles.values()) {
+        if (m.parent === player.obj) continue;
+        player.obj.attach(m);                        // keep its world position, then ease it onto the head
+        m.userData.carry = 0;
+      }
+    });
+    travel?.onArrive.push((name) => {
+      if (name !== 'pond') return;
+      let k = 0;
+      for (const [date, m] of homePebbles) {
+        const p = store.state.pebbles.find((x) => x.date === date);
+        const i = store.state.pebbles.indexOf(p);
+        setTimeout(() => {
+          const from = m.getWorldPosition(new THREE.Vector3());
+          scene.attach(m);
+          player.squash.kick(3);
+          pond.throwIn(p, m, from, i);
+        }, 350 + 500 * k++);
+      }
+      homePebbles.clear();
+    });
+    pond.onSplash.push(() => sound.play('land', pond.center.clone()));
+    pond.onSettled.push((p) => { store.pebbleToPond(p.date); ui.toast('조약돌이 연못에 가라앉았어요', 'big'); });
+  }
+  // carried pebbles slide onto the head (local position lerp)
+  const carryUpdate = (dt) => {
+    for (const m of homePebbles.values()) {
+      if (m.parent !== player.obj) continue;
+      m.userData.carry = Math.min(1, (m.userData.carry ?? 0) + dt * 3);
+      m.position.lerp(new THREE.Vector3(0, 1.15, 0), m.userData.carry * 0.5);
+      m.rotation.y += dt * 2;
+    }
+  };
   if (travel) {
     const showHome = () => { pebblePanel.visible = travel.where === 'home'; };
     travel.onDepart.push(() => { pebblePanel.visible = false; });
@@ -124,7 +187,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
   }
 
   return {
-    store, ui, sparkles, foods, show, forge,
-    update(dt) { show.update(dt); forge.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
+    store, ui, sparkles, foods, show, forge, pond,
+    update(dt) { show.update(dt); forge.update(dt); carryUpdate(dt); pond?.update(dt); sparkles.update(dt); foods.update(dt, player.pos); },
   };
 }
