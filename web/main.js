@@ -21,6 +21,7 @@ import { Travel } from './growth/travel.js';
 
 const MODELS = '../assets/models/';
 const params = new URLSearchParams(location.search);   // test options: cam, demo, t
+if (params.has("debug")) document.body.classList.add("debug");   // ?debug shows the help text and fps
 const CLICK_PIXELS = 5;   // a press that moves less than this is a click, not a camera drag
 const EYE_HEIGHT = 0.9;   // camera looks at this height above the creature's feet (was 1.4 for the human)
 

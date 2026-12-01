@@ -133,3 +133,15 @@ body.lobby #mlg-toasts { left: 28%; }
   body.lobby #mlg-toasts { left: 50%; }
   .mlg-dialog { width: min(300px, 86vw); }
 }
+/* the pack's help text and fps only with ?debug */
+body:not(.debug) #hud { display: none !important; }
+
+/* map and pond: the same glassy look as the lobby, so the screens feel like one game */
+body:not(.lobby) .mlg-card:not(.mlg-dialog) { background: rgba(30, 28, 70, 0.58); color: #f3f0ff; border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(10px); box-shadow: 0 8px 28px rgba(20, 10, 50, 0.3); }
+body:not(.lobby) .mlg-card .mlg-sub, body:not(.lobby) .mlg-card small, body:not(.lobby) .mlg-motion-head { color: #cfc8ef !important; }
+body:not(.lobby) .mlg-lv { background: linear-gradient(#f9e6b8, #e8c987); color: #3a2c52; }
+body:not(.lobby) #mlg-inventory .mlg-card { background: rgba(30, 28, 70, 0.62); }
+body:not(.lobby) #mlg-travel button { background: rgba(255, 255, 255, 0.92); color: #3a2c52; border-radius: 24px; padding: 11px 22px; font-size: 16px; box-shadow: 0 4px 16px rgba(20, 10, 50, 0.3); }
+body:not(.lobby) .mlg-toast { background: rgba(30, 28, 70, 0.8); backdrop-filter: blur(6px); }
+body:not(.lobby) .mlg-toast.big { background: linear-gradient(#f9e6b8, #e8c987); color: #3a2c52; }

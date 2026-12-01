@@ -50,7 +50,9 @@
     6.4
    ],
    "yaw": 55,
-   "label": "맵"
+   "label": "맵",
+   "pitch": 0.38,
+   "dist": 6.8
   },
   "pond": {
    "pos": [
