@@ -30,15 +30,18 @@ export const LOOK_NAME = Object.fromEntries(Object.values(FOODS).map((f) => [f.l
 
 // Mood pebble emotions: each has its own colour; the person only says how much of each
 export const EMOTIONS = [
-  { key: 'down',    name: '우울',   color: '#4a5a9c' },
-  { key: 'anxious', name: '불안',   color: '#8b6cc4' },
+  { key: 'down',    name: '우울',   color: '#4a5a9c', icon: '🌧️', pick: true },
+  { key: 'anxious', name: '불안',   color: '#8b6cc4', icon: '🌀', pick: true },
+  { key: 'angry',   name: '화',     color: '#e0663f', icon: '🔥', pick: true },
+  { key: 'calm',    name: '평온',   color: '#8fd0f2', icon: '🍃', pick: true },
+  { key: 'joy',     name: '기쁨',   color: '#ffd84a', icon: '☀️', pick: true },
+  // no longer offered (kept so pebbles made earlier keep their colours)
   { key: 'lonely',  name: '외로움', color: '#7d98a8' },
   { key: 'drained', name: '무기력', color: '#9c8f7f' },
-  { key: 'angry',   name: '화',     color: '#e0663f' },
-  { key: 'calm',    name: '평온',   color: '#8fd0f2' },
-  { key: 'joy',     name: '기쁨',   color: '#ffd84a' },
   { key: 'proud',   name: '뿌듯함', color: '#ff9f4a' },
 ];
+// the five offered in the pebble panel, each tapped up to 3 times (a little, some, a lot)
+export const MOODS = EMOTIONS.filter((e) => e.pick);
 
 export const GOAL_IDEAS = ['방 청소 10분', '샤워하기', '식사 챙겨 먹기', '과제 하나 끝내기', '산책 10분', '잠깐 쉬기'];
 
