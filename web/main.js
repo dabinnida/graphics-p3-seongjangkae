@@ -6,6 +6,10 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Stage } from './growth/stage.js';
 import { rim } from './growth/toon.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
@@ -35,7 +39,23 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  composer.setSize(innerWidth, innerHeight);
+  bloom.resolution.set(innerWidth, innerHeight);
 });
+
+// ------------------------------------------------------------ bloom (post-processing)
+// three render passes instead of one renderer.render():
+//   1. RenderPass: the scene into an offscreen HDR buffer (colours can go above 1)
+//   2. UnrealBloomPass: keep only pixels brighter than the threshold, blur them at several
+//      sizes (a mip chain of Gaussian blurs) and add the blur back on top -> light bleeds
+//      around the level-up pillar, the motes and the sparkles
+//   3. OutputPass: tone mapping (ACES) and linear -> sRGB, once, at the end
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.55, 0.5, 0.92);   // strength, radius, threshold
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+if (params.get('bloom') === '0') bloom.enabled = false;   // ?bloom=0 to compare
 
 const data = await (await fetch('../' + (params.get('scene') ?? 'web/growth/world.json'))).json();   // ?scene=other.json
 const sky = new THREE.Color('#b8d6f7');
@@ -261,6 +281,9 @@ fadeEl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer
 document.body.append(fadeEl);
 function setLobby(on) {
   world.visible = !on;
+  // bright daylight scene: only light above 1 (additive effects) blooms; at night a little more
+  bloom.threshold = on ? 0.88 : 1.15;
+  bloom.strength = on ? 0.6 : 0.4;
   rim.strength.value = on ? 0.9 : 0.35;   // a stronger backlight on the creature under the night sky
   rim.color.value.set(on ? '#cdbcff' : '#ffe9c7');
   stage.visible = on;
@@ -408,7 +431,7 @@ function step(dt) {
 }
 
 function renderFrame() {
-  renderer.render(scene, camera);
+  composer.render();
 }
 
 const hudFps = document.getElementById('fps');
