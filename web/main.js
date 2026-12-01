@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { Stage } from './growth/stage.js';
+import { rim } from './growth/toon.js';
 import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { makeCollider, mouseRay, rayAABB, rayGround } from './physics.js';
@@ -260,6 +261,8 @@ fadeEl.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer
 document.body.append(fadeEl);
 function setLobby(on) {
   world.visible = !on;
+  rim.strength.value = on ? 0.9 : 0.35;   // a stronger backlight on the creature under the night sky
+  rim.color.value.set(on ? '#cdbcff' : '#ffe9c7');
   stage.visible = on;
   for (const m of homeFloor) m.visible = !on;
   lobbyView = on;

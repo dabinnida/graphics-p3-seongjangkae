@@ -19,6 +19,7 @@ import { makeFoodModel } from './foods.js';
 import { deCasteljau, easeOutBack } from './bezier.js';
 import { Motion } from './motion.js';
 import { Squash, squashTarget } from './squash.js';
+import { toonify } from './toon.js';
 
 const BODY_Y0 = BODY_R * BODY_FLAT;   // body centre when it sits on the ground
 const GLOW = new THREE.Color('#b8860b');
@@ -104,6 +105,9 @@ export class Creature {
     this.onStep = [];          // observers: f(creature), once per footstep
     this.stride = 0;
     this.t = 0;
+    // cel shading + rim light on every part (toon.js); the glow code keeps using bodyParts.material
+    this.toonMats = toonify(this.obj);
+    this.bodyParts.material = this.toonMats.get(this.bodyParts.material) ?? this.bodyParts.material;
   }
   get pos() { return this.obj.position; }
 
@@ -150,6 +154,7 @@ export class Creature {
       if (!want) continue;
       const part = makeLook(want);
       part.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      toonify(part, this.toonMats);
       sock.add(part);
       if (want === grow) { part.scale.setScalar(0.001); this.growing.push({ part, t: 0 }); }
     }
