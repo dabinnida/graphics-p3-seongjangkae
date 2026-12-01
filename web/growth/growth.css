@@ -88,25 +88,26 @@
 .mlg-mem-row i { height: 8px; border-radius: 4px; display: block; }
 #mlg-memory button { margin-top: 8px; width: 100%; }
 
-/* home = lobby: the creature on the left half, one tabbed panel on the right half */
-#mlg-lobby { position: absolute; right: 24px; top: 24px; bottom: 24px; width: min(46vw, 520px); display: flex; flex-direction: column; padding: 0; overflow: hidden; }
-.mlg-tabs { display: flex; border-bottom: 1px solid #f0dde6; }
-.mlg-tabs button { flex: 1; background: none; border: 0; padding: 14px 6px; font-size: 14px; color: #9a8ca1; cursor: pointer; border-bottom: 3px solid transparent; }
-.mlg-tabs button.on { color: #3a2f3f; font-weight: 700; border-bottom-color: #ff8fb1; }
-.mlg-pane { flex: 1; overflow: auto; padding: 16px 18px; }
-#mlg-lobby .mlg-pane > * { position: static !important; transform: none !important; width: auto !important; max-height: none !important; box-shadow: none; background: transparent; padding: 0; }
+/* home = lobby, a character screen: the creature large on the left under a night sky,
+   its name in the bottom-left corner, a glassy tabbed panel on the right */
+#mlg-lobby { position: absolute; right: 28px; top: 28px; bottom: 28px; width: min(44vw, 560px); display: flex; flex-direction: column; padding: 0; overflow: hidden;
+  background: rgba(24, 22, 58, 0.55); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 18px; backdrop-filter: blur(10px); box-shadow: 0 10px 40px rgba(5, 3, 30, 0.45); color: #f3f0ff; }
+.mlg-lobby-head { padding: 16px 22px 4px; font-size: 22px; font-weight: 700; letter-spacing: 0.02em; color: #f6e7c1; }
+.mlg-tabs { display: flex; gap: 8px; padding: 10px 18px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+.mlg-tabs button { flex: 1; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 12px 6px; font-size: 17px; color: #cfc9ee; cursor: pointer; }
+.mlg-tabs button.on { background: linear-gradient(#f9e6b8, #e8c987); color: #3a2c52; font-weight: 700; border-color: transparent; }
+.mlg-pane { flex: 1; overflow: auto; padding: 14px 16px; zoom: 1.3; }
+#mlg-lobby .mlg-pane > * { position: static !important; transform: none !important; width: auto !important; max-height: none !important; box-shadow: none; background: transparent; padding: 0; color: #f3f0ff; }
+#mlg-lobby .mlg-slider, #mlg-lobby .mlg-slider span { color: #efe9ff !important; }
+#mlg-lobby .mlg-sub, #mlg-lobby .mlg-motion-head, #mlg-lobby .mlg-empty, #mlg-lobby small { color: #c6bfe8 !important; }
+#mlg-lobby .mlg-chip { background: rgba(255, 255, 255, 0.1); border-color: rgba(255, 255, 255, 0.3); color: #efe9ff; }
+#mlg-lobby input:not([type=range]) { background: rgba(255, 255, 255, 0.92); color: #3a2f3f; }
 #mlg-lobby #mlg-inventory { flex-direction: column; align-items: stretch; }
-#mlg-lobby #mlg-inventory .mlg-card { box-shadow: none; background: #fbf3f7; }
+#mlg-lobby #mlg-inventory .mlg-card { box-shadow: none; background: rgba(255, 255, 255, 0.1); color: #f3f0ff; }
 #mlg-lobby .mlg-bag { flex-wrap: wrap; }
-#mlg-lobby-title { position: absolute; left: 24px; top: 22px; font-size: 22px; display: flex; gap: 10px; align-items: center; }
-#mlg-lobby-title .mlg-lv { font-size: 14px; }
-body.lobby #mlg-travel { right: auto; left: 24px; bottom: 24px; align-items: flex-start; }
-body.lobby #mlg-travel button { font-size: 17px; padding: 12px 22px; }
+#mlg-lobby-title { position: absolute; left: 36px; bottom: 104px; text-align: left; color: #fff; text-shadow: 0 2px 12px rgba(10, 5, 40, 0.6); }
+#mlg-lobby-title b { display: block; font-size: 40px; letter-spacing: 0.02em; }
+#mlg-lobby-title small { display: block; margin-top: 6px; font-size: 16px; color: #e4defa; }
+body.lobby #mlg-travel { right: auto; left: 36px; bottom: 32px; flex-direction: row; gap: 12px; }
+body.lobby #mlg-travel button { font-size: 18px; padding: 12px 28px; border-radius: 26px; background: rgba(255, 255, 255, 0.92); color: #3a2c52; box-shadow: 0 4px 16px rgba(10, 5, 40, 0.4); }
 body.lobby #mlg-toasts { left: 28%; }
-/* lobby: bigger text, buttons and inputs (the pane is a reading area, not a HUD) */
-#mlg-lobby { width: min(46vw, 580px); }
-#mlg-lobby .mlg-tabs button { font-size: 18px; padding: 18px 6px; }
-#mlg-lobby .mlg-pane { zoom: 1.35; padding: 14px 16px; }
-#mlg-lobby-title { font-size: 30px; }
-#mlg-lobby-title .mlg-lv { font-size: 18px; }
-body.lobby #mlg-travel button { font-size: 20px; padding: 14px 26px; }

@@ -223,11 +223,30 @@ function updateCamera(dt) {
 // ------------------------------------------------------------ home = lobby
 // at home only the creature and its floor show, on a plain background, like the
 // screen before a game starts; leaving home brings the world in behind a white flash
-const lobbyBg = new THREE.Color('#f7e6ee');
-// split screen: shift the rendered view so the creature sits in the middle of the left half
+// night sky: a vertical gradient with a soft glow and scattered stars, drawn once on a canvas
+const lobbyBg = (() => {
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+  const g = c.getContext('2d');
+  const v = g.createLinearGradient(0, 0, 0, 512);
+  v.addColorStop(0, '#12123a'); v.addColorStop(0.55, '#2b2a6e'); v.addColorStop(1, '#5a4a9a');
+  g.fillStyle = v; g.fillRect(0, 0, 1024, 512);
+  for (const [x, y, r, col] of [[760, 300, 340, 'rgba(150,120,255,0.35)'], [300, 120, 260, 'rgba(90,140,255,0.22)']]) {
+    const n = g.createRadialGradient(x, y, 0, x, y, r);
+    n.addColorStop(0, col); n.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = n; g.fillRect(0, 0, 1024, 512);
+  }
+  for (let i = 0; i < 420; i++) {
+    g.globalAlpha = 0.3 + Math.random() * 0.7;
+    g.fillStyle = '#fff';
+    g.beginPath(); g.arc(Math.random() * 1024, Math.random() * 512, Math.random() < 0.08 ? 1.6 : 0.7, 0, 7); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+})();
+// split screen: shift the rendered view so the creature sits in the left half
 let lobbyView = false;
 function applyViewOffset() {
-  if (lobbyView) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.24, 0, innerWidth, innerHeight);
+  if (lobbyView) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.22, innerHeight * 0.14, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
 addEventListener('resize', applyViewOffset);

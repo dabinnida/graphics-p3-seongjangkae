@@ -167,7 +167,7 @@ export class Store {
     this.emit('looksChanged', { look, slot });
   }
 
-  hatch() { if (this.state.hatched) return; this.state.hatched = true; this.emit('hatched', {}); }
+  hatch() { if (this.state.hatched) return; this.state.hatched = true; this.state.hatchedAt = today(); this.emit('hatched', {}); }
 
   // mood pebble: once a day the person picks today's colour (and size, bumpiness)
   get pebbleToday() { return this.state.pebbles.find((p) => p.date === today()) ?? null; }

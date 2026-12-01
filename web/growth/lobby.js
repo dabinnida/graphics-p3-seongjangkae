@@ -1,7 +1,7 @@
-// Home as a lobby (the screen before going out to play): the screen is split in two.
-// Left: the creature alone on its floor (main.js shifts the camera's view with
-// setViewOffset so the creature sits in the middle of the left half).
-// Right: one square panel with tabs for quests, taste food, the mood pebble and motions.
+// Home as a lobby (the screen before going out to play), like a character screen:
+// Left: the creature, large, under a night sky (main.js shifts the camera's view with
+// setViewOffset so the creature sits in the left half), with its name in the corner.
+// Right: one glassy panel with tabs for quests, taste food, the mood pebble and motions.
 // The existing panels are moved into the tabs while at home and moved back when leaving.
 export class Lobby {
   constructor(root, store, tabs) {
@@ -14,7 +14,10 @@ export class Lobby {
     this.bar.className = 'mlg-tabs';
     this.pane = document.createElement('div');
     this.pane.className = 'mlg-pane';
-    this.el.append(this.bar, this.pane);
+    const head = document.createElement('div');
+    head.className = 'mlg-lobby-head';
+    head.textContent = '성장 기록';
+    this.el.append(head, this.bar, this.pane);
     this.title = document.createElement('div');
     this.title.id = 'mlg-lobby-title';
     root.append(this.el, this.title);
@@ -27,7 +30,8 @@ export class Lobby {
     }
     const title = () => {
       const lv = store.level.lv;
-      this.title.innerHTML = `<b>${store.state.name || '알'}</b><span class="mlg-lv">Lv.${lv}</span>`;
+      const at = store.state.hatchedAt ? `${store.state.hatchedAt.replaceAll('-', '/')} 부화 · ` : '';
+      this.title.innerHTML = `<b>${store.state.name || '알'}</b><small>${at}Lv.${lv}</small>`;
     };
     store.on('change', title);
     title();

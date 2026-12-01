@@ -16,7 +16,7 @@ export class Stage {
     this.group.position.set(center.x, 0, center.z);
     scene.add(this.group);
     // island: grass top on a soil rim, slightly wider than the home floor
-    const R = 2.3;
+    const R = 1.7;
     const soil = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.82, 0.5, 48),
       new THREE.MeshStandardMaterial({ color: '#c9a17a', roughness: 1 }));
     soil.position.y = top - 0.27;
@@ -29,7 +29,7 @@ export class Stage {
     for (const [m, a, r, s, ry] of DRESS) {
       place({ model: `nature-kit/${m}.glb`, scale: s, rotY: ry }, this.group).then(({ obj }) => {
         const t = THREE.MathUtils.degToRad(a);
-        obj.position.set(Math.cos(t) * r * 0.78, top - 0.02, Math.sin(t) * r * 0.78);
+        obj.position.set(Math.cos(t) * r * 0.62, top - 0.02, Math.sin(t) * r * 0.62);
       });
     }
     // motes: points rising slowly and wrapping around, twinkling by size attenuation
