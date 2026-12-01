@@ -41,7 +41,7 @@
 .mlg-toast.big { background: #ff7fa8; font-size: 16px; font-weight: 700; }
 .mlg-toast.out { opacity: 0; transform: translateY(-8px); }
 
-#mlg-modal { position: absolute; inset: 0; background: rgba(60, 40, 60, 0.35); display: flex; align-items: center; justify-content: center; pointer-events: auto; }
+#mlg-modal { position: absolute; inset: 0; z-index: 5; background: rgba(60, 40, 60, 0.35); display: flex; align-items: center; justify-content: center; pointer-events: auto; }
 .mlg-dialog { width: 300px; text-align: center; }
 .mlg-dialog h2 { margin: 4px 0 8px; font-size: 18px; }
 .mlg-dialog p { font-size: 13px; color: #6f6175; }
@@ -118,3 +118,18 @@
 body.lobby #mlg-travel { right: auto; left: 36px; bottom: 32px; flex-direction: row; gap: 12px; }
 body.lobby #mlg-travel button { font-size: 18px; padding: 12px 28px; border-radius: 26px; background: rgba(255, 255, 255, 0.92); color: #3a2c52; box-shadow: 0 4px 16px rgba(10, 5, 40, 0.4); }
 body.lobby #mlg-toasts { left: 28%; }
+/* phones (portrait): the creature on top, the panel as a sheet on the bottom half */
+@media (max-width: 760px) {
+  #mlg-lobby { left: 10px; right: 10px; top: auto; bottom: 10px; width: auto; height: 50vh; }
+  .mlg-lobby-head { display: none; }
+  #mlg-lobby .mlg-tabs { padding: 8px 10px; gap: 6px; }
+  #mlg-lobby .mlg-tabs button { font-size: 14px; padding: 10px 2px; white-space: nowrap; }
+  #mlg-lobby .mlg-pane { zoom: 1.1; padding: 10px 12px; }
+  #mlg-lobby-title { left: 20px; top: 18px; bottom: auto; }
+  #mlg-lobby-title b { font-size: 28px; }
+  #mlg-lobby-title small { font-size: 13px; }
+  body.lobby #mlg-travel { left: 20px; right: auto; top: 100px; bottom: auto; }
+  body.lobby #mlg-travel button { font-size: 15px; padding: 10px 18px; }
+  body.lobby #mlg-toasts { left: 50%; }
+  .mlg-dialog { width: min(300px, 86vw); }
+}

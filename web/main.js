@@ -246,7 +246,12 @@ const lobbyBg = (() => {
 // split screen: shift the rendered view so the creature sits in the left half
 let lobbyView = false;
 function applyViewOffset() {
-  if (lobbyView) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.22, innerHeight * 0.14, innerWidth, innerHeight);
+  // phones (narrow): creature in the top half, above the panel sheet
+  const narrow = innerWidth <= 760;
+  camera.zoom = lobbyView && narrow ? 0.72 : 1;   // a portrait view is narrow: step back so the island fits
+  camera.updateProjectionMatrix();
+  if (lobbyView && narrow) camera.setViewOffset(innerWidth, innerHeight, 0, innerHeight * 0.17, innerWidth, innerHeight);
+  else if (lobbyView) camera.setViewOffset(innerWidth, innerHeight, innerWidth * 0.22, innerHeight * 0.14, innerWidth, innerHeight);
   else camera.clearViewOffset();
 }
 addEventListener('resize', applyViewOffset);
