@@ -1,9 +1,10 @@
 // 기분 연못: every day's pebble ends up on the bottom of this pond.
 //
-// Water surface: a disc mesh whose vertices are moved every frame (vertex animation).
+// Water surface: a disc mesh moved by a GLSL vertex shader (see water.js):
 //   y(x, z, t) = ambient waves (two small sines)
 //              + sum over splashes  A e^(-age/tau) sin(k r - w age)   for r < c * age
 // where r is the distance to the splash point: a ring that spreads at speed c and dies out.
+// height() below is the same function on the CPU, for the lily pads that float on it.
 //
 // A pebble goes in like this:
 //   1. thrown from above the creature's head on a ballistic arc
@@ -15,6 +16,7 @@
 import * as THREE from 'three';
 import { makePebbleMesh, pebbleRadius } from './pebble.js';
 import { deCasteljau } from './bezier.js';
+import { makeWaterMaterial, MAX_SPLASHES } from './water.js';
 
 const WATER_Y = 0.32;       // m, water surface height
 const BED_Y = 0.02;         // pond bottom
@@ -42,11 +44,9 @@ export class Pond {
     rim.castShadow = rim.receiveShadow = true;
 
     // water: a disc with many rings of vertices, so the waves have something to move
-    this.water = new THREE.Mesh(this.ringDisc(r), new THREE.MeshStandardMaterial({
-      color: '#8fd3f0', transparent: true, opacity: 0.45, roughness: 0.08, metalness: 0.1, depthWrite: false }));
+    this.water = new THREE.Mesh(this.ringDisc(r), makeWaterMaterial(r));
     this.water.position.y = WATER_Y;
     this.water.renderOrder = 2;
-    this.base = this.water.geometry.attributes.position.array.slice();
     this.group.add(bed, rim, this.water);
 
     // lily pads: thin discs with a notch, floating on the same wave function as the water
@@ -190,12 +190,13 @@ export class Pond {
     this.flying = this.flying.filter((f) => f.phase !== 'done');
 
     // water surface
-    const pos = this.water.geometry.attributes.position, a = pos.array, b = this.base;
     for (const s of this.splashes) s.age += dt;
-    this.splashes = this.splashes.filter((s) => s.age < 3.5);
-    for (let i = 0; i < a.length; i += 3) a[i + 1] = this.height(b[i], b[i + 2]);
-    pos.needsUpdate = true;
-    this.water.geometry.computeVertexNormals();
+    this.splashes = this.splashes.filter((s) => s.age < 3.5).slice(-MAX_SPLASHES);
+    const u = this.water.material.uniforms;
+    u.uTime.value = this.t;
+    u.uSplash.value.forEach((v, i) => { const s = this.splashes[i]; if (s) v.set(s.x, s.z, s.age, 1); else v.w = 0; });
+    this.sun ??= (() => { let l = null; this.scene.traverse((o) => { if (o.isDirectionalLight) l ??= o; }); return l; })();
+    if (this.sun) u.uLightDir.value.subVectors(this.sun.position, this.sun.target.position).normalize();
     // lily pads ride the same surface: height at their centre, tilt from the slope
     for (const p of this.lilies) {
       const x = p.position.x, z = p.position.z, e = 0.05;
@@ -210,9 +211,10 @@ export class Pond {
     let y = 0.012 * Math.sin(x * 2.1 + this.t * 1.3) + 0.01 * Math.sin(z * 2.7 - this.t * 1.1);
     for (const s of this.splashes) {
       const r = Math.hypot(x - s.x, z - s.z), front = 1.4 * s.age;     // c = 1.4 m/s
-      if (r < front) y += 0.07 * Math.exp(-s.age / 1.0) * Math.exp(-(front - r) * 0.8) * Math.sin(9 * r - 12 * s.age);
+      if (r < front) y += 0.07 * Math.exp(-s.age) * Math.exp(-(front - r) * 0.8) * Math.sin(9 * r - 12 * s.age);
     }
-    if (x * x + z * z > (this.r - 0.05) ** 2) y = 0;                  // the rim holds the edge still
-    return y;
+    const d = Math.hypot(x, z), a = this.r - 0.05, b = this.r - 0.35;   // the rim holds the edge still
+    const k = Math.min(1, Math.max(0, (d - b) / (a - b)));
+    return y * (1 - k * k * (3 - 2 * k));                              // = 1 - GLSL smoothstep(b, a, d)
   }
 }
