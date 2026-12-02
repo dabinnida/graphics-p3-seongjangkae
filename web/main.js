@@ -59,7 +59,7 @@ composer.addPass(new OutputPass());
 if (params.get('bloom') === '0') bloom.enabled = false;   // ?bloom=0 to compare
 
 const data = await (await fetch('../' + (params.get('scene') ?? 'web/growth/world.json'))).json();   // ?scene=other.json
-const sky = new THREE.Color('#b8d6f7');
+let sky = new THREE.Color('#b8d6f7');
 scene.background = sky;
 const fog = new THREE.FogExp2(sky, 0.012);
 scene.fog = fog;
@@ -69,7 +69,10 @@ const hdr = await new RGBELoader().loadAsync('../assets/hdri/kloofendal_48d_part
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromEquirectangular(hdr).texture;
 scene.environmentIntensity = 0.6;
-hdr.dispose();
+//하늘 배경 매핑
+hdr.mapping = THREE.EquirectangularReflectionMapping;
+sky = hdr;
+scene.background = sky;
 
 // sun with a shadow camera that follows the player
 const sunDir = new THREE.Vector3(...data.sun.direction).normalize();
