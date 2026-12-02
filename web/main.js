@@ -87,8 +87,15 @@ const grassColor = texLoader.load(GRASS + 'Color.jpg');
 grassColor.colorSpace = THREE.SRGBColorSpace;
 grassColor.wrapS = grassColor.wrapT = THREE.RepeatWrapping;
 grassColor.repeat.set(40, 40);
+
+//노멀 맵
+const grassNormal = texLoader.load(GRASS + 'NormalGL.jpg');
+grassNormal.wrapS = grassNormal.wrapT = THREE.RepeatWrapping;
+grassNormal.repeat.set(40, 40);
+
+
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.ground.size, data.ground.size),
-  new THREE.MeshStandardMaterial({ map: grassColor, roughness: 1 }));
+  new THREE.MeshStandardMaterial({ map: grassColor, normalMap: grassNormal, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.02;     // 2 cm below y = 0, so road tiles never fight with the grass
 ground.receiveShadow = true;
