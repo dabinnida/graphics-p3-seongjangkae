@@ -80,9 +80,15 @@ Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, n
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
-
+//잔디 텍스쳐
+const texLoader = new THREE.TextureLoader();
+const GRASS = '../assets/textures/Grass001/Grass001_1K-JPG_';
+const grassColor = texLoader.load(GRASS + 'Color.jpg');
+grassColor.colorSpace = THREE.SRGBColorSpace;
+grassColor.wrapS = grassColor.wrapT = THREE.RepeatWrapping;
+grassColor.repeat.set(40, 40);
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.ground.size, data.ground.size),
-  new THREE.MeshStandardMaterial({ color: data.ground.color, roughness: 1 }));
+  new THREE.MeshStandardMaterial({ map: grassColor, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.02;     // 2 cm below y = 0, so road tiles never fight with the grass
 ground.receiveShadow = true;
