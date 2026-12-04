@@ -126,6 +126,9 @@ async function place(desc, parent = world) {
   obj.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = o.receiveShadow = true;
+      const nm = o.material.name;
+      if (nm.startsWith('leafs')) o.material.color.set(nm.includes('Dark') ? '#3f6b35' : '#5d8f3e');
+      if (nm.startsWith('woodBark')) o.material.color.set('#6e4b34');
       if (o.material.map) o.material.map.magFilter = THREE.NearestFilter;   // crisp color atlas
     }
   });
@@ -209,9 +212,7 @@ function setHighlight(obj, on) {
   });
 }
 function select(obj) {
-  if (selected) setHighlight(selected, false);
   selected = obj;
-  if (selected) setHighlight(selected, true);
   document.getElementById('selected').textContent = selected ? selected.name : '-';
 }
 
