@@ -95,10 +95,15 @@ grassColor.repeat.set(40, 40);
 const grassNormal = texLoader.load(GRASS + 'NormalGL.jpg');
 grassNormal.wrapS = grassNormal.wrapT = THREE.RepeatWrapping;
 grassNormal.repeat.set(40, 40);
+// 거칠기 맵 + AO 맵 (텍스처 매핑 2), 비등방 필터 (텍스처 매핑 1)
+const grassRough = texLoader.load(GRASS + 'Roughness.jpg');
+const grassAO = texLoader.load(GRASS + 'AmbientOcclusion.jpg');
+for (const t of [grassRough, grassAO]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(40, 40); }
+for (const t of [grassColor, grassNormal, grassRough, grassAO]) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
 
 
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(data.ground.size, data.ground.size),
-  new THREE.MeshStandardMaterial({ map: grassColor, normalMap: grassNormal, roughness: 1 }));
+  new THREE.MeshStandardMaterial({ map: grassColor, normalMap: grassNormal, roughnessMap: grassRough, aoMap: grassAO, roughness: 1 }));
 ground.rotation.x = -Math.PI / 2;
 ground.position.y = -0.02;     // 2 cm below y = 0, so road tiles never fight with the grass
 ground.receiveShadow = true;
