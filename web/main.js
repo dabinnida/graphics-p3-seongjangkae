@@ -181,6 +181,9 @@ for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => sound.re
 
 // My Little Growth: goals, levels and abilities (growth/game.js)
 const growth = setupGrowth({ scene, player, sound, params, playground, travel, camera, world: data, worldGroup: world });
+// 연못에 실제 하늘 사진이 비치게: 반사 방향으로 HDR 환경 맵을 읽음
+growth.pond.water.material.uniforms.uSky.value = hdr;
+growth.pond.water.material.uniforms.uUseSky.value = 1;
 
 // collider outlines for the B key
 const colliderView = new THREE.Group();

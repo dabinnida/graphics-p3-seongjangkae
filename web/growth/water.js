@@ -8,7 +8,7 @@
 // Fragment shader: lighting by hand
 //   Fresnel (Schlick):  F = F0 + (1 - F0) (1 - n.v)^5     looking straight down -> see the
 //                                                          pebbles; at a grazing angle -> sky
-//   reflection colour:  sky gradient sampled with r = reflect(-v, n)
+// reflection colour: HDR sky photo (environment map) sampled with r = reflect(-v, n)
 //   specular (Blinn-Phong): (n.h)^shininess, h = normalize(l + v)   sun glints on the ripples
 //   alpha grows with F, so the water is clear from above and mirror-like at the edges
 import * as THREE from 'three';
@@ -54,6 +54,8 @@ uniform vec3 uDeep;          // water colour looking straight down
 uniform vec3 uHorizon;       // sky near the horizon
 uniform vec3 uZenith;        // sky overhead
 uniform float uShininess;
+uniform sampler2D uSky;      // HDR 하늘 사진
+uniform float uUseSky;
 varying vec3 vWorld;
 varying vec3 vNormal;
 varying float vEdge;
@@ -65,12 +67,16 @@ void main() {
   float F = 0.02 + 0.98 * pow(1.0 - cosT, 5.0);                 // Schlick, F0 = 0.02 for water
   vec3 r = reflect(-v, n);
   vec3 sky = mix(uHorizon, uZenith, clamp(r.y, 0.0, 1.0));
+  // 환경 맵: 반사 방향 r로 하늘 사진(equirectangular)을 읽음
+  vec2 skyUv = vec2(atan(r.z, r.x) / 6.2831853 + 0.5, asin(clamp(r.y, -1.0, 1.0)) / 3.1415927 + 0.5);
+  sky = mix(sky, texture2D(uSky, skyUv).rgb, uUseSky);
   vec3 h = normalize(uLightDir + v);
   float spec = pow(max(dot(n, h), 0.0), uShininess);
   vec3 col = mix(uDeep, sky, F) + vec3(1.0, 0.98, 0.9) * spec * 1.4;
   col = mix(col, vec3(1.0), smoothstep(0.93, 1.0, vEdge) * 0.35); // a little foam at the rim
   float alpha = clamp(0.32 + 0.6 * F + spec, 0.0, 0.95);
   gl_FragColor = vec4(col, alpha);
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
 
@@ -88,6 +94,8 @@ export function makeWaterMaterial(r) {
       uHorizon: { value: new THREE.Color('#f2fbff') },
       uZenith: { value: new THREE.Color('#86c3ec') },
       uShininess: { value: 140 },
+      uSky: { value: null },
+      uUseSky: { value: 0 },
     },
   });
 }
