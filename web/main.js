@@ -360,8 +360,8 @@ addEventListener('wheel', (e) => {
   camGoal = null;
   cam.dist = THREE.MathUtils.clamp(cam.dist * 0.9 ** (-Math.sign(e.deltaY)), 3, 30);
 });
-
 function moveInput() {
+  if (lobbyView) { walkTarget = null; return new THREE.Vector3(); }   // 홈에서는 이동하지 않음
   const fwd = camForward();
   const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const m = new THREE.Vector3()
