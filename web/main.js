@@ -27,7 +27,7 @@ const EYE_HEIGHT = 0.9;   // camera looks at this height above the creature's fe
 
 // ------------------------------------------------------------ renderer and scene
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(1);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
@@ -78,7 +78,7 @@ scene.background = sky;
 const sunDir = new THREE.Vector3(...data.sun.direction).normalize();
 const sun = new THREE.DirectionalLight(new THREE.Color(...data.sun.color), data.sun.intensity * 1.2);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.mapSize.set(1024, 1024);
 Object.assign(sun.shadow.camera, { left: -24, right: 24, top: 24, bottom: -24, near: 1, far: 140 });
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
