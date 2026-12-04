@@ -364,8 +364,8 @@ function moveInput() {
   const fwd = camForward();
   const right = new THREE.Vector3(-fwd.z, 0, fwd.x);
   const m = new THREE.Vector3()
-    .addScaledVector(fwd, (keys.has('KeyW') ? 1 : 0) - (keys.has('KeyS') ? 1 : 0))
-    .addScaledVector(right, (keys.has('KeyD') ? 1 : 0) - (keys.has('KeyA') ? 1 : 0));
+    .addScaledVector(fwd, (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0) - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0))
+    .addScaledVector(right, (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0));
   if (m.lengthSq() > 0) walkTarget = null;              // keys override click-to-move
   else if (walkTarget) {
     m.subVectors(walkTarget, player.pos).setY(0);
