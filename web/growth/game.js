@@ -214,6 +214,7 @@ export function setupGrowth({ scene, player, sound, params, playground, travel =
     hatch.showEgg();
     store.on('renamed', () => { if (!store.state.hatched) { hatch.play(); sound.play('levelup'); } });
     hatch.onEnd.push(() => { store.hatch(); ui.toast(`${josa(store.state.name, '이가', '가')} 깨어났어요! 반가워요`, 'big'); });
+    if (store.state.name) setTimeout(() => { hatch.play(); sound.play('levelup'); }, 800);   // 이름만 있고 부화 도중 끊긴 경우: 다시 부화
   }
 
   // level up: a short show (levelup.js), then the new ability is explained
