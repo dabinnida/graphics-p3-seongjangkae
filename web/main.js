@@ -357,6 +357,7 @@ renderer.domElement.addEventListener('pointerup', (e) => {
 });
 addEventListener('wheel', (e) => {
   if (e.target !== renderer.domElement) return;   // scrolling a panel is not zooming
+  if (lobbyView) return;
   camGoal = null;
   cam.dist = THREE.MathUtils.clamp(cam.dist * 0.9 ** (-Math.sign(e.deltaY)), 3, 30);
 });
